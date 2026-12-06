@@ -308,6 +308,41 @@ class PushNotificationsTest extends TestCase
         Queue::assertNotPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $otherAdmin->id);
     }
 
+    public function test_plan_slot_milestones_notify_subscribed_admins_after_every_ten_allocations(): void
+    {
+        Queue::fake();
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->subscribe($admin, 'https://fcm.googleapis.com/fcm/send/plan-slot-admin');
+        $member = User::factory()->create();
+        Wallet::create(['user_id' => $member->id, 'balance_cents' => 5000000]);
+        $wallet = app(WalletService::class);
+
+        for ($index = 0; $index < 9; $index++) {
+            $wallet->transact($member, 'invest', '5000', 'select', (string) Str::uuid());
+        }
+
+        $this->assertDatabaseHas('investment_plan_slots', [
+            'plan' => 'select',
+            'remaining_slots' => 49,
+            'consumed_slots' => 9,
+        ]);
+        Queue::assertNotPushed(SendWebPushNotification::class);
+
+        $wallet->transact($member, 'invest', '5000', 'select', (string) Str::uuid());
+
+        $this->assertDatabaseHas('investment_plan_slots', [
+            'plan' => 'select',
+            'remaining_slots' => 48,
+            'consumed_slots' => 10,
+        ]);
+        Queue::assertPushed(SendWebPushNotification::class, 1);
+        Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $admin->id
+            && $job->url === '/#/investments'
+            && $job->title === 'Investment slot update'
+            && $job->message === 'Mom’s Select now has 48 slots remaining.');
+    }
+
     public function test_dummy_account_pushes_continue_but_their_requests_do_not_alert_admins(): void
     {
         Queue::fake();

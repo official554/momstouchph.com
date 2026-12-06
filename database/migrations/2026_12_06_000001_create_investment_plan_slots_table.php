@@ -12,12 +12,13 @@ return new class extends Migration
         Schema::create('investment_plan_slots', function (Blueprint $table): void {
             $table->string('plan')->primary();
             $table->unsignedInteger('remaining_slots');
+            $table->unsignedInteger('consumed_slots')->default(0);
         });
 
         DB::table('investment_plan_slots')->insert([
-            ['plan' => 'select', 'remaining_slots' => 58],
-            ['plan' => 'prime', 'remaining_slots' => 182],
-            ['plan' => 'signature', 'remaining_slots' => 269],
+            ['plan' => 'select', 'remaining_slots' => 58, 'consumed_slots' => 0],
+            ['plan' => 'prime', 'remaining_slots' => 182, 'consumed_slots' => 0],
+            ['plan' => 'signature', 'remaining_slots' => 269, 'consumed_slots' => 0],
         ]);
     }
 

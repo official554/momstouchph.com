@@ -28,21 +28,49 @@ class InvestmentPlanSlotService
 
     public function consume(string $plan): void
     {
-        $updated = DB::table('investment_plan_slots')
+        $slot = DB::table('investment_plan_slots')
             ->where('plan', $plan)
-            ->where('remaining_slots', '>', 0)
-            ->decrement('remaining_slots');
+            ->lockForUpdate()
+            ->first();
 
-        if ($updated === 1) {
-            return;
-        }
-
-        if (! DB::table('investment_plan_slots')->where('plan', $plan)->exists()) {
+        if (! $slot) {
             throw new RuntimeException('Slot inventory is missing for the '.$plan.' plan.');
         }
 
-        throw ValidationException::withMessages([
-            'plan' => 'No slots remain for this plan.',
-        ]);
+        if ((int) $slot->remaining_slots < 1) {
+            throw ValidationException::withMessages([
+                'plan' => 'No slots remain for this plan.',
+            ]);
+        }
+
+        $remaining = (int) $slot->remaining_slots - 1;
+        $consumed = (int) $slot->consumed_slots + 1;
+        $updated = DB::table('investment_plan_slots')
+            ->where('plan', $plan)
+            ->update([
+                'remaining_slots' => $remaining,
+                'consumed_slots' => $consumed,
+            ]);
+
+        if ($updated !== 1) {
+            throw new RuntimeException('The '.$plan.' plan slot could not be recorded.');
+        }
+
+        if ($consumed % 10 === 0 || $remaining === 0) {
+            $soldOut = $remaining === 0;
+            $planName = config('portal.plans.'.$plan.'.name');
+            $message = $soldOut
+                ? $planName.' has sold out.'
+                : $planName.' now has '.$remaining.' slots remaining.';
+            $title = $soldOut ? 'Investment plan sold out' : 'Investment slot update';
+
+            DB::afterCommit(static function () use ($message, $title): void {
+                app(WebPushNotificationService::class)->notifyAdmins(
+                    $message,
+                    '/#/investments',
+                    $title
+                );
+            });
+        }
     }
 }
