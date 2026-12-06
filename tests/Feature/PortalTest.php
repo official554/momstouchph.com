@@ -296,6 +296,42 @@ class PortalTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_admin_sessions_remain_active_for_a_full_day(): void
+    {
+        $admin = $this->member();
+        $admin->forceFill(['is_admin' => true])->save();
+        $lastActivity = now()->subMinutes(1439)->timestamp;
+
+        $this->actingAs($admin)
+            ->withSession([
+                'authenticated_at' => $lastActivity,
+                'authenticated_last_activity_at' => $lastActivity,
+            ])
+            ->getJson('/portal/state')
+            ->assertOk()
+            ->assertJsonPath('user.id', $admin->id);
+
+        $this->travel(1)->minute();
+        $this->getJson('/portal/state')->assertUnauthorized();
+        $this->assertGuest();
+    }
+
+    public function test_member_sessions_still_expire_after_the_idle_timeout(): void
+    {
+        $member = $this->member();
+        $idleLimit = (int) config('portal.member_session_idle_minutes', 15);
+
+        $this->actingAs($member)
+            ->withSession([
+                'authenticated_at' => now()->timestamp,
+                'authenticated_last_activity_at' => now()->subMinutes($idleLimit)->timestamp,
+            ])
+            ->getJson('/portal/state')
+            ->assertUnauthorized();
+
+        $this->assertGuest();
+    }
+
     public function test_member_activity_and_csv_exports_are_paginated_and_scoped(): void
     {
         $member = $this->member();

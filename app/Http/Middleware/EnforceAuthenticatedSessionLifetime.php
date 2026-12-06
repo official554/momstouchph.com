@@ -9,16 +9,32 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnforceAuthenticatedSessionLifetime
 {
-    private const MAX_SESSION_AGE_SECONDS = 43200;
+    private const MEMBER_MAX_SESSION_AGE_SECONDS = 43200;
+    private const ADMIN_MAX_SESSION_AGE_SECONDS = 86400;
 
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->user()) {
+            $user = $request->user();
             $startedAt = $request->session()->get('authenticated_at');
+            $now = now()->timestamp;
 
             if (! is_numeric($startedAt)) {
-                $request->session()->put('authenticated_at', now()->timestamp);
-            } elseif (now()->timestamp - (int) $startedAt >= self::MAX_SESSION_AGE_SECONDS) {
+                $request->session()->put('authenticated_at', $now);
+                $startedAt = $now;
+            }
+
+            $maxAge = $user->is_admin
+                ? self::ADMIN_MAX_SESSION_AGE_SECONDS
+                : self::MEMBER_MAX_SESSION_AGE_SECONDS;
+
+            $lastActivityAt = $request->session()->get('authenticated_last_activity_at');
+            $memberIdleLimit = max(1, (int) config('portal.member_session_idle_minutes', 15)) * 60;
+
+            if (
+                $now - (int) $startedAt >= $maxAge
+                || (! $user->is_admin && is_numeric($lastActivityAt) && $now - (int) $lastActivityAt >= $memberIdleLimit)
+            ) {
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
@@ -29,6 +45,8 @@ class EnforceAuthenticatedSessionLifetime
 
                 return redirect('/#/login');
             }
+
+            $request->session()->put('authenticated_last_activity_at', $now);
         }
 
         return $next($request);

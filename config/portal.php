@@ -2,6 +2,7 @@
 return [
     'financial_operations_enabled' => (bool) env('PORTAL_FINANCIAL_OPERATIONS_ENABLED', false),
     'registration_enabled' => (bool) env('PORTAL_REGISTRATION_ENABLED', false),
+    'member_session_idle_minutes' => (int) env('PORTAL_MEMBER_SESSION_IDLE_MINUTES', env('SESSION_LIFETIME', 15)),
     'terms_version' => '2026-12-04',
     'deposit_qr_demo_mode' => (bool) env('PORTAL_DEPOSIT_QR_DEMO_MODE', false),
     'admin_member_classification_key' => env('ADMIN_MEMBER_CLASSIFICATION_KEY'),
