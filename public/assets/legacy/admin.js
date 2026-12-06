@@ -696,6 +696,7 @@ document.addEventListener('submit', async e => {
       toast(result.message);
     } else if (form.id === 'admin-upgrade-plan-form') {
       const result = await api('admin/users/' + encodeURIComponent(form.dataset.userId) + '/plans/' + encodeURIComponent(form.dataset.allocationId) + '/upgrade', 'POST', data);
+      if (result.plan_slots) state.plan_slots = result.plan_slots;
       clearAdminCache();
       closeModal();
       render();
@@ -707,6 +708,7 @@ document.addEventListener('submit', async e => {
       render();
       toast(result.message);
     } else if (form.id === 'admin-money-form') {
+      var _result$member;
       const account = cachedAdminMember(form.dataset.member),
         kind = form.dataset.kind,
         amount = moneyCents(data.amount),
@@ -714,6 +716,7 @@ document.addEventListener('submit', async e => {
           ...data,
           request_id: form.dataset.requestId
         });
+      if (kind === 'plan' && (_result$member = result.member) !== null && _result$member !== void 0 && _result$member.plan_slots) state.plan_slots = result.member.plan_slots;
       clearAdminCache();
       closeModal();
       render();

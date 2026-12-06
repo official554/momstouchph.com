@@ -7,6 +7,7 @@ const investmentPlanDefinitions = [{
   max: 4999999,
   rateBps: 60,
   days: 160,
+  slotsRemaining: 58,
   description: 'A thoughtful place to begin.',
   icon: 'leaf'
 }, {
@@ -16,6 +17,7 @@ const investmentPlanDefinitions = [{
   max: 24999999,
   rateBps: 70,
   days: 130,
+  slotsRemaining: 182,
   description: 'Your next chapter, with a little more.',
   icon: 'trend'
 }, {
@@ -25,6 +27,7 @@ const investmentPlanDefinitions = [{
   max: null,
   rateBps: 90,
   days: 100,
+  slotsRemaining: 269,
   description: 'A distinctive choice, with your personal touch.',
   icon: 'spark'
 }];
@@ -72,6 +75,11 @@ function emptyPortalState() {
       earnings: 0,
       daily_earnings: 0
     },
+    plan_slots: {
+      select: 58,
+      prime: 182,
+      signature: 269
+    },
     investments: [],
     transactions: [],
     wallet_requests: [],
@@ -83,12 +91,15 @@ function planInvestmentPage() {
   return heading('YOUR NEXT CHAPTER, WITH CARE', 'A plan for your personal touch.', 'Choose your starting point. See every rate and term clearly.', `<button class="btn btn-primary" data-action="invest">${I('plus')}New investment</button>`) + `
 <div class="rate-note">${I('shield')}<div><strong>Clear numbers. A simple calculation.</strong>Daily interest is calculated on your original invested amount, without compounding. Review your plan’s terms before allocating funds.</div></div>
 <section class="earning-plans" aria-label="Investment plans">${plans.map(p => {
+    var _state$plan_slots$p$i, _state$plan_slots;
     const daily = dailyInterestCents(p.min, p.rateBps);
+    const slots = Number((_state$plan_slots$p$i = (_state$plan_slots = state.plan_slots) === null || _state$plan_slots === void 0 ? void 0 : _state$plan_slots[p.id]) !== null && _state$plan_slots$p$i !== void 0 ? _state$plan_slots$p$i : p.slotsRemaining);
+    const soldOut = slots <= 0;
     return `<article class="earning-plan earning-plan-${p.id} ${p.id === 'prime' ? 'earning-plan-featured' : ''}"><div class="earning-art" aria-hidden="true"><span class="earning-art-spark">${I('spark')}</span><img src="/assets/${{
       select: 'fillet.webp',
       prime: 'burger.webp',
       signature: 'chicken.webp'
-    }[p.id]}" alt="" width="200" height="200" decoding="async"></div><div class="earning-plan-top"><span class="investment-icon">${I(p.icon)}</span><span class="earning-term">${p.days} DAYS</span></div><h2>${p.name}</h2><p class="earning-plan-description">${p.description}</p><div class="earning-rate">${rateLabel(p.rateBps)}<span>daily interest</span></div><div class="earning-start">Amount range <strong>${investmentPlanRangeLabel(p)}</strong></div><div class="earning-breakdown"><div><span>Daily at the minimum</span><strong>${cash(daily)}</strong></div><div><span>Interest over ${p.days} days</span><strong>${cash(daily * p.days)}</strong></div></div><button class="btn ${p.id === 'prime' ? 'btn-primary' : 'btn-outline'}" data-action="invest" data-id="${p.id}">Choose ${p.name.replace('Mom’s ', '')} ${I('arrow')}</button><p class="earning-card-note">Simple interest · Illustrative calculation</p></article>`;
+    }[p.id]}" alt="" width="200" height="200" decoding="async"></div><div class="earning-plan-top"><div class="earning-plan-top-left"><span class="investment-icon">${I(p.icon)}</span><span class="earning-slots"><strong>${slots}</strong><span>Slots remaining</span></span></div><span class="earning-term">${p.days} DAYS</span></div><h2>${p.name}</h2><p class="earning-plan-description">${p.description}</p><div class="earning-rate">${rateLabel(p.rateBps)}<span>daily interest</span></div><div class="earning-start">Amount range <strong>${investmentPlanRangeLabel(p)}</strong></div><div class="earning-breakdown"><div><span>Daily at the minimum</span><strong>${cash(daily)}</strong></div><div><span>Interest over ${p.days} days</span><strong>${cash(daily * p.days)}</strong></div></div><button class="btn ${p.id === 'prime' ? 'btn-primary' : 'btn-outline'}" data-action="invest" data-id="${p.id}" ${soldOut ? 'disabled' : ''}>${soldOut ? 'Sold out' : `Choose ${p.name.replace('Mom’s ', '')} ${I('arrow')}`}</button><p class="earning-card-note">Simple interest · Illustrative calculation</p></article>`;
   }).join('')}</section>
 <section class="earning-summary"><div>${I('leaf')}<span>Total interest credited<strong>${cash(state.wallet.earnings)}</strong></span></div><div>${I('clock')}<span>Scheduled daily earnings<strong>${cash(state.wallet.daily_earnings || 0)}</strong></span></div><p>Credits begin after 24 hours and stop when the term is complete. Principal remains allocated until a release process is agreed.</p></section>
 <section class="panel investment-ledger"><div class="panel-head"><h2>Your investments</h2><span class="neutral-tag">${state.investments.length} TOTAL</span></div><div class="table-wrap"><table><thead><tr><th>Plan / principal</th><th>Daily interest</th><th>Progress</th><th>Interest credited</th><th>Status</th></tr></thead><tbody>${state.investments.length ? state.investments.map(inv => `<tr><td><strong class="investment-name">${esc(inv.name)}</strong><small class="investment-sub">${cash(inv.amount)}</small></td><td>${inv.term_days ? `${rateLabel(inv.rate_bps)}<small class="investment-sub">${cash(dailyInterestCents(inv.amount, inv.rate_bps))} / day</small>` : 'Not set'}</td><td>${inv.term_days ? `${inv.credited_days || 0} / ${inv.term_days} days<small class="investment-sub">Ends ${new Date(inv.matures_at).toLocaleDateString('en-PH', {
@@ -100,7 +111,15 @@ function planInvestmentPage() {
 }
 function openInvestmentModal(planId = 'select') {
   if (!signed()) return;
-  const plan = plans.find(p => p.id === planId) || plans[0];
+  const hasSlots = p => {
+    var _state$plan_slots$p$i2, _state$plan_slots2;
+    return Number((_state$plan_slots$p$i2 = (_state$plan_slots2 = state.plan_slots) === null || _state$plan_slots2 === void 0 ? void 0 : _state$plan_slots2[p.id]) !== null && _state$plan_slots$p$i2 !== void 0 ? _state$plan_slots$p$i2 : p.slotsRemaining) > 0;
+  };
+  const plan = plans.find(p => p.id === planId && hasSlots(p)) || plans.find(hasSlots);
+  if (!plan) {
+    toast('No slots remain for any investment plan.');
+    return;
+  }
   openModal(`<div class="investment-modal-hero investment-modal-hero-${plan.id}" data-plan-id="${plan.id}"><div class="investment-modal-hero-copy"><h1 id="investment-hero-title">${plan.name}</h1><p id="investment-hero-description">${plan.description}</p></div><div class="investment-modal-art" aria-hidden="true"><span class="investment-modal-orb"></span><span class="investment-modal-spark">${I('spark')}</span><img id="investment-hero-image" src="/assets/${investmentPlanImages[plan.id]}" alt="" width="360" height="360" decoding="async"></div><div class="investment-modal-stats"><div><strong id="investment-hero-rate">${rateLabel(plan.rateBps)}</strong><span>daily interest</span></div><div><strong id="investment-hero-days">${plan.days} days</strong><span>plan duration</span></div></div></div><div class="investment-modal-body"><h2 id="dialog-title">Review your plan</h2><p>Review the amount and plan terms before you start.</p><form id="money-form" data-type="invest" data-request-id="${requestId()}"><div class="field"><label for="plan-choice">Choose your plan</label><select id="plan-choice" name="plan">${plans.map(p => `<option value="${p.id}" ${p.id === plan.id ? 'selected' : ''}>${p.name} · ${investmentPlanRangeLabel(p)}</option>`).join('')}</select></div><div class="field"><label for="money-amount">Amount in Philippine Pesos</label><input id="money-amount" name="amount" inputmode="decimal" type="text" value="${plan.min / 100}" required maxlength="12" autocomplete="off"><small id="investment-plan-range">${investmentPlanRangeLabel(plan)}</small></div><div id="investment-quote"></div><div class="detail-row investment-modal-balance"><span>Available balance</span><strong>${cash(state.wallet.balance)}</strong></div><div class="form-message" role="status"></div><button class="btn btn-primary" type="submit">Start plan ${I('arrow')}</button><p class="fineprint">Credits use simple interest on the original amount, rounded to the nearest cent per day. The first credit is after 24 hours. Principal is not automatically released at maturity. This records an internal allocation and does not process a bank payment.</p></form></div>`, true, 'investment-modal-dialog');
   updateInvestmentQuote();
 }

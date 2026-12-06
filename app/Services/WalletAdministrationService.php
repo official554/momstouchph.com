@@ -38,6 +38,7 @@ class WalletAdministrationService
                 throw ValidationException::withMessages(['request_id' => 'This reference is already in use.']);
             }
             if ($details) {
+                app(InvestmentPlanSlotService::class)->consume((string) $plan);
                 $at = now()->toImmutable();
                 $allocation = InvestmentAllocation::create(['reference' => (string) Str::uuid(), 'user_id' => $member->id,
                     'plan' => $plan, 'plan_name' => $details['name'], 'amount_cents' => $cents, 'status' => 'active',

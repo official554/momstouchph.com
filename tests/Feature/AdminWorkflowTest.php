@@ -226,6 +226,26 @@ class AdminWorkflowTest extends TestCase
   $this->send($u,'plans',$input)->assertOk()->assertJsonPath('notification_queued',null);Queue::assertPushed(SendWebPushNotification::class,1);$this->assertDatabaseCount('investment_allocations',1);$inv=InvestmentAllocation::first();$this->assertSame(60,$inv->rate_basis_points);$this->assertSame('0.006000',$inv->daily_interest_rate);
   $this->travel(1)->days();$this->actingAs($u)->getJson('/portal/state')->assertOk()->assertJsonPath('wallet.earnings',3000)->assertJsonPath('wallet.balance',103000)->assertJsonPath('transactions.0.type','interest')->assertJsonPath('transactions.1.type','plan_grant');$this->assertDatabaseHas('wallet_transactions',['user_id'=>$u->id,'type'=>'plan_grant','amount_cents'=>500000]);$this->assertDatabaseCount('admin_actions',1);
  }
+ public function test_admin_plan_grants_and_upgrades_consume_slots_permanently(): void {
+  Queue::fake();
+  $member=$this->member();$admin=$this->member(true);$this->actingAs($admin);
+  $requestId=(string)Str::uuid();
+  $payload=['amount'=>'5000','plan'=>'select','request_id'=>$requestId];
+  $this->send($member,'plans',$payload)->assertOk()->assertJsonPath('member.plan_slots.select',57);
+  $this->send($member,'plans',$payload)->assertOk()->assertJsonPath('member.plan_slots.select',57);
+
+  $allocation=InvestmentAllocation::where('user_id',$member->id)->firstOrFail();
+  $this->postJson('/portal/admin/users/'.$member->id.'/plans/'.$allocation->id.'/upgrade',[
+   'amount'=>'7000','plan'=>'select','reason'=>'Member requested an upgrade',
+  ])->assertOk()->assertJsonPath('plan_slots.select',56);
+
+  $upgraded=InvestmentAllocation::where('user_id',$member->id)->where('status','active')->firstOrFail();
+  $this->postJson('/portal/admin/users/'.$member->id.'/plans/'.$upgraded->id.'/stop',[
+   'reason'=>'Member requested the plan to stop',
+  ])->assertOk();
+  $this->assertDatabaseHas('investment_plan_slots',['plan'=>'select','remaining_slots'=>56]);
+ }
+
  public function test_admin_can_upgrade_an_active_plan_to_a_higher_amount(): void {
   $u=$this->member(false,'1000');$admin=$this->member(true);
   $this->actingAs($admin);

@@ -3,7 +3,7 @@ namespace Tests\Feature;
 use App\Models\{InvestmentAllocation, MemberCertificate, User, Wallet, WalletRequest, WalletTransaction, WithdrawalAccount};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{Hash, Notification, RateLimiter, Storage};
+use Illuminate\Support\Facades\{DB, Hash, Notification, RateLimiter, Storage};
 use Illuminate\Support\Str;
 use Tests\TestCase;
 class PortalTest extends TestCase
@@ -61,6 +61,13 @@ class PortalTest extends TestCase
     }
     public function test_english_portal_and_guest_state_are_available(): void
     {
+        $assetManifest = json_decode(
+            file_get_contents(public_path('assets/legacy/manifest.json')),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
         $this->get('/')
             ->assertOk()
             ->assertSee('lang="en"', false)
@@ -68,14 +75,16 @@ class PortalTest extends TestCase
             ->assertSee('rel="icon" type="image/png" sizes="512x512" href="/assets/home-screen-icon-512.png"', false)
             ->assertSee('rel="apple-touch-icon" sizes="512x512" href="/assets/home-screen-icon-512.png"', false)
             ->assertSee('rel="manifest" href="/site.webmanifest"', false)
-            ->assertSee('/assets/legacy/investment-plans.js?v=20261130-chrome74-compat', false)
-            ->assertSee('/assets/legacy/app.js?v=20261130-chrome74-compat', false)
+            ->assertSee($assetManifest['investment-plans.js'], false)
+            ->assertSee($assetManifest['app.js'], false)
             ->assertSee('PORTAL_CONFIG')
             ->assertSee('property="og:title"', false)
             ->assertSee('property="og:image"', false)
             ->assertSee('/assets/social-preview.jpg', false)
             ->assertSee('name="twitter:card"', false);
-        $this->getJson('/portal/state')->assertOk()->assertJsonPath('user', null)->assertJsonPath('wallet.balance', 0)->assertJsonCount(0, 'certificates');
+        $this->getJson('/portal/state')->assertOk()->assertJsonPath('user', null)->assertJsonPath('wallet.balance', 0)
+            ->assertJsonPath('plan_slots.select', 58)->assertJsonPath('plan_slots.prime', 182)
+            ->assertJsonPath('plan_slots.signature', 269)->assertJsonCount(0, 'certificates');
     }
     public function test_member_state_lists_only_their_certificates_with_view_and_download_links(): void
     {
@@ -448,6 +457,34 @@ class PortalTest extends TestCase
             $this->approvedTransaction('deposit', $amount)->assertUnprocessable();
         }
         $this->assertDatabaseCount('wallet_transactions', 1);
+    }
+
+    public function test_member_allocation_deducts_one_slot_and_request_replay_does_not_deduct_again(): void
+    {
+        $member = $this->member();
+        $this->actingAs($member);
+        $this->approvedTransaction('deposit', '5000')->assertOk();
+        $requestId = (string) Str::uuid();
+
+        $this->approvedTransaction('invest', '5000', 'select', $requestId)
+            ->assertOk()
+            ->assertJsonPath('plan_slots.select', 57);
+        $this->approvedTransaction('invest', '5000', 'select', $requestId)
+            ->assertOk()
+            ->assertJsonPath('plan_slots.select', 57);
+    }
+
+    public function test_member_allocation_fails_when_a_plan_has_no_slots_remaining(): void
+    {
+        DB::table('investment_plan_slots')->where('plan', 'select')->update(['remaining_slots' => 0]);
+        $member = $this->member();
+        $this->actingAs($member);
+        $this->approvedTransaction('deposit', '5000')->assertOk();
+
+        $this->approvedTransaction('invest', '5000', 'select')->assertUnprocessable();
+
+        $this->assertDatabaseCount('investment_allocations', 0);
+        $this->assertSame(500000, Wallet::where('user_id', $member->id)->value('balance_cents'));
     }
     public function test_investment_moves_principal_and_credits_configured_simple_interest(): void
     {

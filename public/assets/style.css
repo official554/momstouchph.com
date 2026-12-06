@@ -988,3 +988,7 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
 .bottom-nav a{color:#7d8b7e}
 .bottom-nav a.active{position:relative;background:#edf5ed;color:#356a46}
 .bottom-nav a.active:after{content:'';position:absolute;top:-11px;width:18px;height:2px;border-radius:0 0 2px 2px;background:#b84d47}
+
+.earning-plan-top-left{display:flex;align-items:center;gap:8px;min-width:0}
+.earning-slots{display:flex;flex-direction:column;gap:2px;color:#a58f6a;font-size:8px;line-height:1.15;white-space:nowrap}
+.earning-slots strong{color:#6e5c3e;font-family:var(--heading);font-size:12px;font-weight:650;line-height:1}

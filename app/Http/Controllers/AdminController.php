@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\Models\{AdminAction, InvestmentAllocation, MemberCertificate, MemberSignIn, User, Wallet, WalletRequest};
-use App\Services\{HomeScreenBonusService, InterestAccrualService, PortalMoney, WalletAdministrationService, WalletRequestService, WebPushNotificationService};
+use App\Services\{HomeScreenBonusService, InterestAccrualService, InvestmentPlanSlotService, PortalMoney, WalletAdministrationService, WalletRequestService, WebPushNotificationService};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -346,6 +346,8 @@ class AdminController extends Controller
                 'stopped_by' => $request->user()->id,
             ])->save();
 
+            app(InvestmentPlanSlotService::class)->consume($input['plan']);
+
             $newAllocation = InvestmentAllocation::create([
                 'reference' => (string) Str::uuid(),
                 'user_id' => $user->id,
@@ -411,6 +413,7 @@ class AdminController extends Controller
             'old_allocation_id' => $investment->id,
             'new_allocation_id' => $newAllocation->id,
             'status' => $newAllocation->status,
+            'plan_slots' => app(InvestmentPlanSlotService::class)->remaining(),
         ]);
     }
 

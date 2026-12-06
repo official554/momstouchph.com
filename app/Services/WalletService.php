@@ -47,6 +47,7 @@ class WalletService
                 $wallet->balance_cents -= $cents;
             }
             if ($type === 'invest') {
+                app(InvestmentPlanSlotService::class)->consume((string) $plan);
                 $wallet->invested_cents += $cents;
                 $startedAt = now()->toImmutable();
                 InvestmentAllocation::create([

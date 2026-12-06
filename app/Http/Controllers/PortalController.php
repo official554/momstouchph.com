@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\Models\{FranchiseApplication, InvestmentAllocation, MemberCertificate, User, Wallet, WalletRequest, WalletTransaction, WithdrawalAccount};
-use App\Services\{HomeScreenBonusService, InterestAccrualService, PortalMoney, WalletRequestService, WalletService, WebPushNotificationService};
+use App\Services\{HomeScreenBonusService, InterestAccrualService, InvestmentPlanSlotService, PortalMoney, WalletRequestService, WalletService, WebPushNotificationService};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\{DB, URL};
 use Illuminate\Validation\Rule;
@@ -12,7 +12,7 @@ class PortalController extends Controller
     {
         $user = $request->user();
         if (!$user) {
-            return response()->json(['csrf' => csrf_token(), 'user' => null, 'wallet' => ['balance' => 0, 'held' => 0, 'invested' => 0, 'earnings' => 0, 'referral_earnings' => 0, 'daily_earnings' => 0, 'unread_notifications' => 0], 'investments' => [], 'transactions' => [], 'wallet_requests' => [], 'withdrawal_accounts' => [], 'franchise_applications' => [], 'certificates' => []]);
+            return response()->json(['csrf' => csrf_token(), 'user' => null, 'wallet' => ['balance' => 0, 'held' => 0, 'invested' => 0, 'earnings' => 0, 'referral_earnings' => 0, 'daily_earnings' => 0, 'unread_notifications' => 0], 'plan_slots' => app(InvestmentPlanSlotService::class)->remaining(), 'investments' => [], 'transactions' => [], 'wallet_requests' => [], 'withdrawal_accounts' => [], 'franchise_applications' => [], 'certificates' => []]);
         }
         return response()->json($this->payloadForUser($user));
     }
@@ -65,6 +65,7 @@ class PortalController extends Controller
             : ['type' => 'platform', 'name' => 'Mom’s Touch Platform'];
         return [
             'csrf' => csrf_token(),
+            'plan_slots' => app(InvestmentPlanSlotService::class)->remaining(),
             'user' => [
                 'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'phone' => $user->phone,
                 'date_of_birth' => $user->date_of_birth?->format('Y-m-d'), 'address' => $user->address,
