@@ -1,0 +1,137 @@
+{
+    "format": "moms-touch-full-backup",
+    "format_version": 1,
+    "created_at": "2026-12-08T11:30:50+00:00",
+    "database_connection": "mysql",
+    "database_driver": "mysql",
+    "tables": [
+        {
+            "name": "admin_actions",
+            "file": "database/tables/table-admin_actions.json",
+            "rows": 60
+        },
+        {
+            "name": "cache",
+            "file": "database/tables/table-cache.json",
+            "rows": 112
+        },
+        {
+            "name": "cache_locks",
+            "file": "database/tables/table-cache_locks.json",
+            "rows": 0
+        },
+        {
+            "name": "failed_jobs",
+            "file": "database/tables/table-failed_jobs.json",
+            "rows": 1
+        },
+        {
+            "name": "franchise_applications",
+            "file": "database/tables/table-franchise_applications.json",
+            "rows": 0
+        },
+        {
+            "name": "investment_allocations",
+            "file": "database/tables/table-investment_allocations.json",
+            "rows": 14
+        },
+        {
+            "name": "investment_plan_slots",
+            "file": "database/tables/table-investment_plan_slots.json",
+            "rows": 3
+        },
+        {
+            "name": "job_batches",
+            "file": "database/tables/table-job_batches.json",
+            "rows": 0
+        },
+        {
+            "name": "jobs",
+            "file": "database/tables/table-jobs.json",
+            "rows": 0
+        },
+        {
+            "name": "korea_raffle_tickets",
+            "file": "database/tables/table-korea_raffle_tickets.json",
+            "rows": 2
+        },
+        {
+            "name": "member_certificates",
+            "file": "database/tables/table-member_certificates.json",
+            "rows": 1
+        },
+        {
+            "name": "member_sign_ins",
+            "file": "database/tables/table-member_sign_ins.json",
+            "rows": 90
+        },
+        {
+            "name": "migrations",
+            "file": "database/tables/table-migrations.json",
+            "rows": 35
+        },
+        {
+            "name": "password_reset_tokens",
+            "file": "database/tables/table-password_reset_tokens.json",
+            "rows": 1
+        },
+        {
+            "name": "promotion_claims",
+            "file": "database/tables/table-promotion_claims.json",
+            "rows": 4
+        },
+        {
+            "name": "push_subscriptions",
+            "file": "database/tables/table-push_subscriptions.json",
+            "rows": 5
+        },
+        {
+            "name": "sessions",
+            "file": "database/tables/table-sessions.json",
+            "rows": 132
+        },
+        {
+            "name": "users",
+            "file": "database/tables/table-users.json",
+            "rows": 20
+        },
+        {
+            "name": "visitor_ip_verifications",
+            "file": "database/tables/table-visitor_ip_verifications.json",
+            "rows": 36
+        },
+        {
+            "name": "wallet_requests",
+            "file": "database/tables/table-wallet_requests.json",
+            "rows": 26
+        },
+        {
+            "name": "wallet_transactions",
+            "file": "database/tables/table-wallet_transactions.json",
+            "rows": 148
+        },
+        {
+            "name": "wallets",
+            "file": "database/tables/table-wallets.json",
+            "rows": 20
+        },
+        {
+            "name": "withdrawal_accounts",
+            "file": "database/tables/table-withdrawal_accounts.json",
+            "rows": 4
+        }
+    ],
+    "stored_files": [
+        {
+            "disk": "local",
+            "path": ".gitignore",
+            "file": "storage/local/.gitignore"
+        },
+        {
+            "disk": "public",
+            "path": ".gitignore",
+            "file": "storage/public/.gitignore"
+        }
+    ],
+    "contents_note": "Includes all tables on the active database connection and files from the local and public storage disks. Does not include application code, environment secrets, or files on remote disks."
+}
