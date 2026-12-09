@@ -122,6 +122,9 @@
  .admin-member-detail>.admin-section-heading{margin-top:24px}
  .admin-member-profile{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
  .admin-member-profile-secondary{align-content:start}
+ .admin-member-address{grid-column:1/-1;min-width:0;margin:0;padding-top:12px;border-top:1px solid #e6e4e1}
+ .admin-member-address dt{margin:0 0 4px;color:#9a8663;font-size:11px}
+ .admin-member-address dd{margin:0;color:#3a281f;font-size:12px;font-weight:550;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
  .admin-sign-in-heading{align-items:flex-start}
  .admin-sign-in-heading .admin-address-card{width:min(270px,100%);flex:0 1 270px;margin-top:0}
  @media(max-width:1100px){
