@@ -120,6 +120,8 @@
  .admin-member-section-button:hover{background:#fffcf5;border-color:#dfcfad;box-shadow:0 2px 6px rgba(26,20,16,.07)}
  .admin-member-section-button[aria-expanded=true]{border-color:#dbb662;background:#fff3d1;color:#795d2f;box-shadow:0 0 0 1px rgba(219,182,98,.18)}
  .admin-member-detail>.admin-section-heading{margin-top:24px}
+ .admin-sign-in-heading{align-items:flex-start}
+ .admin-sign-in-heading .admin-address-card{width:min(270px,100%);flex:0 1 270px;margin-top:0}
  @media(max-width:1100px){
   .admin-member-overview{grid-template-columns:1fr}
   .admin-member-operations{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:stretch}

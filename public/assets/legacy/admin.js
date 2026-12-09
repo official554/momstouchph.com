@@ -135,17 +135,27 @@ function adminPage() {
   if (result.error) return adminHeading('We could not load this page.', 'Please try again.') + `<div class="form-error" role="alert">${esc(result.error)}</div><button class="btn btn-primary" data-action="admin-refresh">Try again</button>`;
   const d = result.data;
   if (r.tab === 'overview') return adminOverview(d);
-  if (r.tab === 'members') return r.user ? `${adminMember(d)}${adminSignInHistory(d.sign_in_history || [])}` : adminMembers(d, r);
+  if (r.tab === 'members') return r.user ? `${adminMember(d)}${adminSignInHistory(d.sign_in_history || [], adminMemberAddressCard(d.user, d.sign_in_history || []))}` : adminMembers(d, r);
   if (r.tab === 'deposits') return r.user ? adminDepositMember(d, r) : adminDepositUsers(d, r);
   if (r.tab === 'receipts') return adminReceiptLogs(d, r);
   if (r.tab === 'audit') return adminAudit(d);
   return adminRequests(d, r);
 }
-function adminSignInHistory(rows) {
-  return `<div class="admin-section-heading"><div><h2>Recent member sign-ins · ${rows.length}</h2><p>IP address, device/browser, and approximate location when supplied by the hosting network. Records are kept for 30 days.</p></div></div><section class="panel admin-table"><div class="table-wrap"><table><thead><tr><th>Date</th><th>IP address</th><th>Device / browser</th><th>Approximate location</th></tr></thead><tbody>${rows.length ? rows.map(s => {
+function adminSignInHistory(rows, addressCard = '') {
+  return `<div class="admin-section-heading admin-sign-in-heading"><div><h2>Recent member sign-ins · ${rows.length}</h2><p>IP address, device/browser, and approximate location when supplied by the hosting network. Records are kept for 30 days.</p></div>${addressCard}</div><section class="panel admin-table"><div class="table-wrap"><table><thead><tr><th>Date</th><th>IP address</th><th>Device / browser</th><th>Approximate location</th></tr></thead><tbody>${rows.length ? rows.map(s => {
     const location = [s.city, s.region, s.country].filter(Boolean).join(', ');
     return `<tr><td data-label="Date">${portalDate(s.created_at)}</td><td data-label="IP address">${esc(s.ip_address || 'Unavailable')}</td><td data-label="Device / browser">${esc(s.user_agent || 'Unavailable')}</td><td data-label="Approximate location">${esc(location || 'Unavailable')}</td></tr>`;
   }).join('') : '<tr><td colspan="4" class="workflow-empty">No member sign-ins recorded in the retention period.</td></tr>'}</tbody></table></div></section>`;
+}
+function adminMemberAddressCard(user, signIns) {
+  const normalizeLocation = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const latestLocatedSignIn = signIns.find(signIn => signIn.city || signIn.region || signIn.country);
+  const recordedLocation = latestLocatedSignIn ? [latestLocatedSignIn.city, latestLocatedSignIn.region, latestLocatedSignIn.country].filter(Boolean).join(', ') : '';
+  const normalizedAddress = normalizeLocation(user.address);
+  const locationTerms = [latestLocatedSignIn === null || latestLocatedSignIn === void 0 ? void 0 : latestLocatedSignIn.city, latestLocatedSignIn === null || latestLocatedSignIn === void 0 ? void 0 : latestLocatedSignIn.region, latestLocatedSignIn === null || latestLocatedSignIn === void 0 ? void 0 : latestLocatedSignIn.country].map(normalizeLocation).filter(term => term && term.length >= 3);
+  const addressMatches = normalizedAddress && locationTerms.some(term => normalizedAddress.includes(term) || term.includes(normalizedAddress));
+  const addressStatus = !user.address ? 'unknown' : latestLocatedSignIn ? addressMatches ? 'matched' : 'mismatch' : 'unknown';
+  return user.address ? `<section class="admin-address-card admin-address-card-${addressStatus}" aria-label="Registered address location check"><div><strong>Registered address</strong><span>${esc(user.address)}</span></div><small>${addressStatus === 'matched' ? 'Location matched' : addressStatus === 'mismatch' ? 'Location did not match' : 'Location not recorded'}</small>${recordedLocation ? `<p>Sign-in location: ${esc(recordedLocation)}</p>` : ''}</section>` : '';
 }
 function adminMemberReferral(user) {
   var _user$referrer;
@@ -256,15 +266,6 @@ function adminMember(d) {
     day: 'numeric',
     year: 'numeric'
   }) : 'Not provided';
-  const normalizeLocation = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const signIns = d.sign_in_history || [];
-  const latestLocatedSignIn = signIns.find(signIn => signIn.city || signIn.region || signIn.country);
-  const recordedLocation = latestLocatedSignIn ? [latestLocatedSignIn.city, latestLocatedSignIn.region, latestLocatedSignIn.country].filter(Boolean).join(', ') : '';
-  const normalizedAddress = normalizeLocation(u.address);
-  const locationTerms = [latestLocatedSignIn === null || latestLocatedSignIn === void 0 ? void 0 : latestLocatedSignIn.city, latestLocatedSignIn === null || latestLocatedSignIn === void 0 ? void 0 : latestLocatedSignIn.region, latestLocatedSignIn === null || latestLocatedSignIn === void 0 ? void 0 : latestLocatedSignIn.country].map(normalizeLocation).filter(term => term && term.length >= 3);
-  const addressMatches = normalizedAddress && locationTerms.some(term => normalizedAddress.includes(term) || term.includes(normalizedAddress));
-  const addressStatus = !u.address ? 'unknown' : latestLocatedSignIn ? addressMatches ? 'matched' : 'mismatch' : 'unknown';
-  const addressCard = u.address ? `<section class="admin-address-card admin-address-card-${addressStatus}" aria-label="Registered address location check"><div><strong>Registered address</strong><span>${esc(u.address)}</span></div><small>${addressStatus === 'matched' ? 'Location matched' : addressStatus === 'mismatch' ? 'Location did not match' : 'Location not recorded'}</small>${recordedLocation ? `<p>Sign-in location: ${esc(recordedLocation)}</p>` : ''}</section>` : '';
   const memberStatusLabels = `<div class="admin-member-status-labels" aria-label="Member account indicators">${u.referral_code_changed ? '<span class="admin-referral-changed">Referral code changed</span>' : ''}${u.home_screen_added ? '<span class="admin-home-screen-added">Home Screen App</span>' : ''}${u.home_screen_bonus_claimed ? '<span class="admin-home-screen-added">₱200 Bonus Claimed</span>' : ''}</div>`;
   const primaryDetails = [['Phone', u.phone || 'Not provided'], ['Role', u.is_admin ? 'Administrator' : 'Member']];
   const secondaryDetails = [['Email', u.email], ['Member ID', u.id], ['Gender', u.gender || 'Not provided'], ['Birthday', birthday], ['Marital status', u.marital_status || 'Not provided'], ['Joined', portalDate(u.created_at)]];
@@ -302,7 +303,7 @@ function adminMember(d) {
     ...(r.search ? {
       search: r.search
     } : {})
-  })}">${I('back')}Back to members</a><div class="admin-member-label">${u.admin_label ? `<span>${esc(u.admin_label)}</span>` : ''}</div>${actions ? `<div class="admin-member-actions">${actions}</div>` : ''}</div><div class="admin-member-overview"><section class="admin-member-summary panel"><div class="admin-member-summary-heading"><h1>${memberName}</h1>${memberStatusLabels}</div><div class="admin-member-summary-primary"><dl class="admin-member-profile">${profileFields(primaryDetails)}</dl>${addressCard}</div><dl class="admin-member-profile admin-member-profile-secondary">${profileFields(secondaryDetails)}</dl></section><div class="admin-member-operations ${memberDocuments ? 'has-documents' : ''}"><section class="admin-member-balances" aria-label="Member account balances">${balances.map(([title, amount, icon]) => `<div class="panel"><div class="admin-member-balance-label">${I(icon)}<span>${title}</span></div><strong>${cash(amount)}</strong></div>`).join('')}</section>${memberDocuments}</div></div>${sectionNavigation}${sectionPanels}</div>`;
+  })}">${I('back')}Back to members</a><div class="admin-member-label">${u.admin_label ? `<span>${esc(u.admin_label)}</span>` : ''}</div>${actions ? `<div class="admin-member-actions">${actions}</div>` : ''}</div><div class="admin-member-overview"><section class="admin-member-summary panel"><div class="admin-member-summary-heading"><h1>${memberName}</h1>${memberStatusLabels}</div><div class="admin-member-summary-primary"><dl class="admin-member-profile">${profileFields(primaryDetails)}</dl></div><dl class="admin-member-profile admin-member-profile-secondary">${profileFields(secondaryDetails)}</dl></section><div class="admin-member-operations ${memberDocuments ? 'has-documents' : ''}"><section class="admin-member-balances" aria-label="Member account balances">${balances.map(([title, amount, icon]) => `<div class="panel"><div class="admin-member-balance-label">${I(icon)}<span>${title}</span></div><strong>${cash(amount)}</strong></div>`).join('')}</section>${memberDocuments}</div></div>${sectionNavigation}${sectionPanels}</div>`;
 }
 function cachedAdminClassification(id) {
   for (const result of adminPageCache.values()) {
