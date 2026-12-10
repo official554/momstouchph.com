@@ -229,6 +229,18 @@ function adminPager(data, r = adminRoute()) {
     page: r.page + 1
   })}">Next</a>` : '<span></span>'}</nav>`;
 }
+function adminRelativeTime(value) {
+  const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
+  if (seconds < 60) return 'Just now';
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+}
+function adminRecentSignInList(records, listContext) {
+  return `<section class="panel admin-recent-logins" aria-label="Members who signed in during the last 30 minutes"><div class="admin-recent-logins-heading"><strong>Recent logins</strong><span>Last 30 minutes</span><b>${records.length}</b></div>${records.length ? `<ul>${records.map(member => `<li><a href="${adminLink('members', {
+    ...listContext,
+    user: member.id
+  })}"><strong>${esc(member.name)}</strong><small>${adminRelativeTime(member.last_login_at)}</small></a></li>`).join('')}</ul>` : '<p>No member logins in the last 30 minutes.</p>'}</section>`;
+}
 function adminMembers(d, r) {
   const listContext = {
     account_type: r.accountType,
@@ -236,7 +248,7 @@ function adminMembers(d, r) {
       search: r.search
     } : {})
   };
-  return adminHeading('Member directory', 'View account details, wallet activity, plans, and franchise applications. Online status expires two minutes after a member’s last heartbeat.') + `<form class="admin-search" id="admin-search-form"><label for="member-search">Find a member</label><div>${I('search')}<input id="member-search" name="search" type="search" value="${esc(r.search)}" placeholder="Search by name or email" maxlength="100"><button class="btn btn-primary" type="submit">Search</button></div></form><div class="admin-section-heading admin-member-directory-heading"><h2>${d.total} ${r.accountType} account${d.total === 1 ? '' : 's'}</h2><nav class="admin-member-account-filters" aria-label="Member account type">${[['real', 'Real', d.real_total], ['dummy', 'Dummy', d.dummy_total]].map(([type, label, count]) => `<a class="filter-chip ${r.accountType === type ? 'active' : ''}" href="${adminLink('members', {
+  return adminHeading('Member directory', 'View account details, wallet activity, plans, and franchise applications. Online status expires two minutes after a member’s last heartbeat.') + `<div class="admin-member-search-row"><form class="admin-search" id="admin-search-form"><label for="member-search">Find a member</label><div>${I('search')}<input id="member-search" name="search" type="search" value="${esc(r.search)}" placeholder="Search by name or email" maxlength="100"><button class="btn btn-primary" type="submit">Search</button></div></form>${adminRecentSignInList(d.recent_sign_ins || [], listContext)}</div><div class="admin-section-heading admin-member-directory-heading"><h2>${d.total} ${r.accountType} account${d.total === 1 ? '' : 's'}</h2><nav class="admin-member-account-filters" aria-label="Member account type">${[['real', 'Real', d.real_total], ['dummy', 'Dummy', d.dummy_total]].map(([type, label, count]) => `<a class="filter-chip ${r.accountType === type ? 'active' : ''}" href="${adminLink('members', {
     ...listContext,
     account_type: type
   })}" ${r.accountType === type ? 'aria-current="page"' : ''}>${label} accounts <span>${count}</span></a>`).join('')}</nav><button class="btn-link" data-action="admin-refresh">Refresh ${I('clock')}</button></div><section class="panel admin-table"><div class="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Available balance</th><th>Money in plans</th><th>Referrer</th><th>Joined</th><th>Action</th></tr></thead><tbody>${d.items.length ? d.items.map(u => `<tr class="${u.is_online ? 'admin-member-online' : ''}"><td data-label="Member"><strong><a class="admin-member-link" href="${adminLink('members', {

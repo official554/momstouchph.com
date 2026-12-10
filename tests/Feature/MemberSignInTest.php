@@ -95,6 +95,28 @@ class MemberSignInTest extends TestCase
         $this->assertDatabaseCount('member_sign_ins', 0);
     }
 
+    public function test_admin_member_directory_lists_each_members_latest_sign_in_from_the_last_thirty_minutes(): void
+    {
+        $member = $this->account();
+        $dummy = $this->account();
+        $dummy->forceFill(['is_dummy' => true])->save();
+        $admin = $this->account(true);
+
+        $this->signInRecord($member)->forceFill(['created_at' => now()->subMinutes(24)])->saveQuietly();
+        $latestSignIn = $this->signInRecord($member);
+        $latestSignIn->forceFill(['created_at' => now()->subMinutes(5)])->saveQuietly();
+        $this->signInRecord($dummy)->forceFill(['created_at' => now()->subMinutes(8)])->saveQuietly();
+        $this->signInRecord($this->account())->forceFill(['created_at' => now()->subMinutes(31)])->saveQuietly();
+        $this->signInRecord($admin)->forceFill(['created_at' => now()->subMinutes(2)])->saveQuietly();
+
+        $this->actingAs($admin)->getJson('/portal/admin/users')
+            ->assertOk()
+            ->assertJsonCount(2, 'recent_sign_ins')
+            ->assertJsonPath('recent_sign_ins.0.id', $member->id)
+            ->assertJsonPath('recent_sign_ins.0.last_login_at', $latestSignIn->fresh()->created_at->toIso8601String())
+            ->assertJsonPath('recent_sign_ins.1.id', $dummy->id);
+    }
+
     public function test_five_failed_attempts_cool_down_the_account_for_one_minute(): void
     {
         $member = $this->account();

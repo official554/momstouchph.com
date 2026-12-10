@@ -41,6 +41,25 @@ class AdminController extends Controller
         $query->where('is_dummy', ($input['account_type'] ?? 'real') === 'dummy');
         $page = $query->latest('id')->paginate(25);
         $onlineSince = now()->subMinutes(2);
+        $recentLoginSince = now()->subMinutes(30);
+        $recentSignIns = User::query()
+            ->select(['id', 'name'])
+            ->selectSub(
+                MemberSignIn::query()
+                    ->selectRaw('MAX(created_at)')
+                    ->whereColumn('user_id', 'users.id')
+                    ->where('created_at', '>=', $recentLoginSince),
+                'last_login_at'
+            )
+            ->where('is_admin', false)
+            ->whereHas('signIns', fn ($signIns) => $signIns->where('created_at', '>=', $recentLoginSince))
+            ->orderByDesc('last_login_at')
+            ->get()
+            ->map(fn ($user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'last_login_at' => Carbon::parse($user->last_login_at)->toIso8601String(),
+            ]);
         $wallets = Wallet::whereIn('user_id', $page->getCollection()->pluck('id'))->get()->keyBy('user_id');
         return response()->json(['items' => $page->getCollection()->map(fn ($u) => [
             'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'phone' => $u->phone, 'is_admin' => $u->is_admin, 'is_dummy' => $u->is_dummy,
@@ -50,7 +69,7 @@ class AdminController extends Controller
             'is_online' => $u->last_seen_at?->greaterThanOrEqualTo($onlineSince) ?? false,
             'created_at' => $u->created_at->toIso8601String(), 'balance' => $wallets->get($u->id)?->balance_cents ?? 0,
             'invested' => $wallets->get($u->id)?->invested_cents ?? 0, 'held' => $wallets->get($u->id)?->held_cents ?? 0,
-        ]), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total(), 'real_total' => $realTotal, 'dummy_total' => $dummyTotal]);
+        ]), 'recent_sign_ins' => $recentSignIns, 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total(), 'real_total' => $realTotal, 'dummy_total' => $dummyTotal]);
     }
     public function classifyUser(Request $request, User $user): JsonResponse
     {
