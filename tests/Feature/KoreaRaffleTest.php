@@ -87,6 +87,31 @@ class KoreaRaffleTest extends TestCase
         $this->assertDatabaseCount('korea_raffle_tickets', 0);
     }
 
+    public function test_admin_and_dummy_accounts_cannot_claim_even_with_an_active_investment(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-28 12:00:00', KoreaRaffleService::TIMEZONE));
+
+        foreach ([['is_admin' => true], ['is_dummy' => true]] as $attributes) {
+            $account = User::factory()->create($attributes);
+            Wallet::create(['user_id' => $account->id]);
+            InvestmentAllocation::create([
+                'reference' => (string) Str::uuid(),
+                'user_id' => $account->id,
+                'plan' => 'select',
+                'amount_cents' => 500000,
+                'status' => 'active',
+            ]);
+
+            $this->actingAs($account)
+                ->getJson('/portal/promotions/korea-raffle')
+                ->assertOk()
+                ->assertJsonPath('eligible', false);
+            $this->postJson('/portal/promotions/korea-raffle/claim')->assertForbidden();
+        }
+
+        $this->assertDatabaseCount('korea_raffle_tickets', 0);
+    }
+
     public function test_claims_are_open_through_january_27_but_not_afterwards(): void
     {
         $member = $this->memberWithActiveInvestment();

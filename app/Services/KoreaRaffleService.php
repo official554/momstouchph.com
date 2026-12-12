@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\{InvestmentAllocation, KoreaRaffleTicket, User};
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -43,21 +44,25 @@ class KoreaRaffleService
         $today = now(self::TIMEZONE)->toDateString();
         abort_unless($this->phase($today) === 'open', 409, 'Raffle ticket claims are not open today.');
 
-        return DB::transaction(function () use ($user, $today): KoreaRaffleTicket {
-            $member = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-            abort_unless($this->isEligible($member), 403, 'A verified active investment is required to claim a raffle ticket.');
-            abort_unless(
-                ! KoreaRaffleTicket::query()->where('user_id', $member->id)->where('claim_date', $today)->exists(),
-                409,
-                'You have already claimed today’s raffle ticket.'
-            );
+        try {
+            return DB::transaction(function () use ($user, $today): KoreaRaffleTicket {
+                $member = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+                abort_unless($this->isEligible($member), 403, 'A verified active investment is required to claim a raffle ticket.');
+                abort_unless(
+                    ! KoreaRaffleTicket::query()->where('user_id', $member->id)->where('claim_date', $today)->exists(),
+                    409,
+                    'You have already claimed today’s raffle ticket.'
+                );
 
-            return KoreaRaffleTicket::create([
-                'user_id' => $member->id,
-                'ticket_code' => 'MTK-'.$today.'-'.Str::upper(Str::random(8)),
-                'claim_date' => $today,
-            ]);
-        }, 3);
+                return KoreaRaffleTicket::create([
+                    'user_id' => $member->id,
+                    'ticket_code' => 'MTK-'.$today.'-'.Str::upper(Str::random(8)),
+                    'claim_date' => $today,
+                ]);
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            abort(409, 'You have already claimed today’s raffle ticket.');
+        }
     }
 
     public function isEligibleForReminder(int $userId, string $reminderDate): bool
