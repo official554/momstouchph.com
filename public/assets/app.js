@@ -507,9 +507,9 @@ if(action==='enable-home-screen-notifications'){
 }
 if(action==='claim-home-screen-bonus'){
  if(!isStandaloneMode()){toast('Open Mom’s Touch from your phone’s Home Screen to claim this bonus.');return;}
- el.disabled=true;
+ setButtonLoading(el,true);
  try{state=await api('promotions/home-screen-bonus/claim','POST',{}, {'X-Home-Screen-Standalone':'true'});closeModal();render();toast('Your ₱200 Home Screen bonus has been added to your wallet.');}
- catch(error){toast(error.message);if(el.isConnected)el.disabled=false;}
+ catch(error){toast(error.message);if(el.isConnected)setButtonLoading(el,false);}
  return;
 }
 if(action==='invest'){if(el.closest('.earning-plan')){animateInvestmentChoice(el,id);return;}amountModal(action,id);return;}

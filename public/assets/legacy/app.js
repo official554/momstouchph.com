@@ -1454,7 +1454,7 @@ document.addEventListener('click', async e => {
       toast('Open Mom’s Touch from your phone’s Home Screen to claim this bonus.');
       return;
     }
-    el.disabled = true;
+    setButtonLoading(el, true);
     try {
       state = await api('promotions/home-screen-bonus/claim', 'POST', {}, {
         'X-Home-Screen-Standalone': 'true'
@@ -1464,7 +1464,7 @@ document.addEventListener('click', async e => {
       toast('Your ₱200 Home Screen bonus has been added to your wallet.');
     } catch (error) {
       toast(error.message);
-      if (el.isConnected) el.disabled = false;
+      if (el.isConnected) setButtonLoading(el, false);
     }
     return;
   }

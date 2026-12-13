@@ -366,13 +366,10 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
 .earning-plan>.btn.investment-choice-morph:disabled{opacity:1;cursor:default}
 .earning-plan>.btn.is-loading{background:#fbf8ef;border-color:#e4d8c8;color:#8f795c}
 .earning-plan>.btn.is-success{background:#edf5e9;border-color:#b9d1ad;color:#547a47}
-.investment-choice-spinner{width:15px;height:15px;flex:0 0 15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:investment-choice-spin .7s linear infinite}
 .investment-choice-check{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;animation:investment-choice-check-in .25s ease-out both}
 .investment-choice-check svg{width:16px;height:16px}
 .investment-choice-shared{position:fixed!important;z-index:120!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;margin:0!important;padding:0 12px!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;pointer-events:none!important;box-shadow:none!important;transform:none!important}
-@keyframes investment-choice-spin{to{transform:rotate(360deg)}}
 @keyframes investment-choice-check-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.investment-choice-spinner{animation-duration:1.4s}}
 .member-dashboard .page-heading{margin-bottom:28px}
 .member-dashboard .summary-grid{gap:20px;margin-bottom:32px}
 .member-dashboard .wallet-card{min-height:208px;padding:26px 28px;border-radius:20px;box-shadow:0 3px 8px rgba(18,29,54,.08),0 16px 32px rgba(18,29,54,.16)}
@@ -1047,3 +1044,18 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
 .app-view.is-leaving{opacity:0;transform:translateY(-4px);transition:opacity 120ms var(--ease-in-quick),transform 120ms var(--ease-in-quick)}
 .app-view.is-entering{opacity:0;transform:translateY(6px);transition:none}
 @media(prefers-reduced-motion:reduce){.app-view{transition:none}}
+.member-dashboard .wallet-bottom button,.member-dashboard .banner-copy .btn-dark,.member-feature-page .wallet-bottom button,.member-feature-page .event-card{
+ transition:transform 140ms var(--ease-out-snappy),background-color 140ms ease,border-color 140ms ease,color 140ms ease,box-shadow 140ms ease,opacity 140ms ease;
+}
+.member-dashboard .wallet-bottom button:hover:not(:disabled),.member-dashboard .banner-copy .btn-dark:hover:not(:disabled),.member-feature-page .wallet-bottom button:hover:not(:disabled),.member-feature-page .event-card:hover:not(:disabled){
+ transform:translateY(-1px);
+ box-shadow:0 6px 16px rgba(0,0,0,.12);
+}
+.member-dashboard .wallet-bottom button:active:not(:disabled),.member-dashboard .banner-copy .btn-dark:active:not(:disabled),.member-feature-page .wallet-bottom button:active:not(:disabled),.member-feature-page .event-card:active:not(:disabled){
+ transform:translateY(0) scale(.97);
+ transition-duration:75ms;
+}
+@media(prefers-reduced-motion:reduce){
+ .member-dashboard .wallet-bottom button,.member-dashboard .banner-copy .btn-dark,.member-feature-page .wallet-bottom button,.member-feature-page .event-card{transition:none!important}
+ .member-dashboard .wallet-bottom button:hover:not(:disabled),.member-dashboard .wallet-bottom button:active:not(:disabled),.member-dashboard .banner-copy .btn-dark:hover:not(:disabled),.member-dashboard .banner-copy .btn-dark:active:not(:disabled),.member-feature-page .wallet-bottom button:hover:not(:disabled),.member-feature-page .wallet-bottom button:active:not(:disabled),.member-feature-page .event-card:hover:not(:disabled),.member-feature-page .event-card:active:not(:disabled){transform:none}
+}

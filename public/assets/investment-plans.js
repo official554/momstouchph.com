@@ -34,6 +34,7 @@ function openInvestmentModal(planId='select'){
 }
 function resetInvestmentChoiceButton(button,original){
  button.innerHTML=original.html;button.className=original.className;button.disabled=original.disabled;
+ button.style.minWidth=original.minWidth;
  button.removeAttribute('aria-busy');button.removeAttribute('aria-label');delete button.dataset.choiceBusy;
 }
 function animateInvestmentButtonToTitle(button,plan,original){
@@ -65,13 +66,15 @@ function animateInvestmentButtonToTitle(button,plan,original){
 }
 async function animateInvestmentChoice(button,planId){
  const plan=plans.find(item=>item.id===planId);if(!plan||button.disabled||button.dataset.choiceBusy==='true')return;
- const original={html:button.innerHTML,className:button.className,disabled:button.disabled};
- button.dataset.choiceBusy='true';button.disabled=true;button.setAttribute('aria-busy','true');
+ const original={html:button.innerHTML,className:button.className,disabled:button.disabled,minWidth:button.style.minWidth};
+ button.style.minWidth=`${button.getBoundingClientRect().width}px`;
+ button.dataset.choiceBusy='true';
  button.setAttribute('aria-label',`Preparing ${plan.name}`);
- button.classList.add('investment-choice-morph','is-loading');
- button.innerHTML='<span class="investment-choice-spinner" aria-hidden="true"></span><span class="investment-choice-status" role="status">Preparing plan</span>';
+ button.classList.add('investment-choice-morph');
+ setButtonLoading(button,true);
  await new Promise(resolve=>window.setTimeout(resolve,250));
- button.classList.remove('is-loading');button.classList.add('is-success');
+ setButtonLoading(button,false);button.disabled=true;
+ button.classList.add('is-success');
  button.setAttribute('aria-busy','false');button.setAttribute('aria-label',`${plan.name} selected`);
  button.innerHTML=`<span class="investment-choice-check" aria-hidden="true">${I('check')}</span><span class="investment-choice-status" role="status">Plan ready</span>`;
  await new Promise(resolve=>window.setTimeout(resolve,1200));
