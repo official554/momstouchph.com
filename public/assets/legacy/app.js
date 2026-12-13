@@ -1187,6 +1187,25 @@ function openDepositBankModal(data) {
   };
   openModal(`<h2 id="dialog-title">Choose a payment option</h2><p>Select a payment option to view its QR code.</p><div class="deposit-bank-choices" style="display:grid;gap:10px;margin:20px 0">${Object.entries(depositBankLabels).map(([id, name]) => `<button class="deposit-bank-choice btn btn-outline" type="button" data-action="deposit-bank" data-id="${id}" aria-label="View ${esc(name)} payment QR"><img class="deposit-bank-logo" src="${depositBankLogos[id]}" alt="${esc(name)}">${I('arrow')}</button>`).join('')}</div><button class="btn btn-dark" type="button" data-action="close">Cancel</button>`);
 }
+function setButtonLoading(btn, loading) {
+  if (!btn) return;
+  let label = btn.querySelector('.btn__label');
+  if (!label) {
+    label = document.createElement('span');
+    label.className = 'btn__label';
+    while (btn.firstChild) label.appendChild(btn.firstChild);
+    btn.appendChild(label);
+  }
+  if (!btn.querySelector('.btn__spinner')) {
+    const spinner = document.createElement('span');
+    spinner.className = 'btn__spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    btn.appendChild(spinner);
+  }
+  btn.disabled = loading;
+  btn.classList.toggle('is-loading', loading);
+  btn.setAttribute('aria-busy', String(loading));
+}
 function showDepositQr(bank) {
   var _window$PORTAL_CONFIG1, _state$user4;
   if (!pendingDeposit || isLoading || !depositBankLabels[bank]) return;
@@ -1214,8 +1233,7 @@ async function submitDepositRequest(button) {
   }
   const pending = pendingDeposit;
   isLoading = true;
-  button.disabled = true;
-  button.textContent = 'Submitting request…';
+  setButtonLoading(button, true);
   try {
     var _receiptInput$files3, _state$user6, _window$MomsTouchRece;
     const body = new FormData();
@@ -1247,10 +1265,7 @@ async function submitDepositRequest(button) {
     toast(err.message);
   } finally {
     isLoading = false;
-    if (button.isConnected) {
-      button.disabled = false;
-      button.innerHTML = `Done ${I('check')}`;
-    }
+    if (button.isConnected) setButtonLoading(button, false);
   }
 }
 async function applyTransaction(type, raw, planId, requestId, note = '', withdrawalAccountId = null) {
@@ -1673,7 +1688,7 @@ document.addEventListener('submit', async e => {
   if (typeof data.amount === 'string') data.amount = data.amount.replace(/,/g, '');
   const submit = form.querySelector('[type=submit]');
   isLoading = true;
-  submit.disabled = true;
+  setButtonLoading(submit, true);
   try {
     if (form.id === 'franchise-form') {
       await submitFranchiseApplication(form, data);
@@ -1769,7 +1784,7 @@ document.addEventListener('submit', async e => {
     errorIn(form, err.message);
   } finally {
     isLoading = false;
-    if (submit.isConnected) submit.disabled = false;
+    if (submit.isConnected) setButtonLoading(submit, false);
   }
 });
 document.addEventListener('keydown', e => {

@@ -354,6 +354,26 @@ function openDepositBankModal(data){
  openModal(`<h2 id="dialog-title">Choose a payment option</h2><p>Select a payment option to view its QR code.</p><div class="deposit-bank-choices" style="display:grid;gap:10px;margin:20px 0">${Object.entries(depositBankLabels).map(([id,name])=>`<button class="deposit-bank-choice btn btn-outline" type="button" data-action="deposit-bank" data-id="${id}" aria-label="View ${esc(name)} payment QR"><img class="deposit-bank-logo" src="${depositBankLogos[id]}" alt="${esc(name)}">${I('arrow')}</button>`).join('')}</div><button class="btn btn-dark" type="button" data-action="close">Cancel</button>`);
 }
 
+function setButtonLoading(btn,loading){
+ if(!btn)return;
+ let label=btn.querySelector('.btn__label');
+ if(!label){
+  label=document.createElement('span');
+  label.className='btn__label';
+  while(btn.firstChild)label.appendChild(btn.firstChild);
+  btn.appendChild(label);
+ }
+ if(!btn.querySelector('.btn__spinner')){
+  const spinner=document.createElement('span');
+  spinner.className='btn__spinner';
+  spinner.setAttribute('aria-hidden','true');
+  btn.appendChild(spinner);
+ }
+ btn.disabled=loading;
+ btn.classList.toggle('is-loading',loading);
+ btn.setAttribute('aria-busy',String(loading));
+}
+
 function showDepositQr(bank){
  if(!pendingDeposit||isLoading||!depositBankLabels[bank])return;
  pendingDeposit.bank=bank;
@@ -376,8 +396,7 @@ async function submitDepositRequest(button){
  if(!state.user?.is_dummy&&!receiptInput?.files?.length){toast('Upload your payment receipt photo or screenshot before clicking Done.');return;}
  const pending=pendingDeposit;
  isLoading=true;
- button.disabled=true;
- button.textContent='Submitting request…';
+ setButtonLoading(button,true);
  try{
   const body=new FormData();
   body.append('type','deposit');
@@ -408,7 +427,7 @@ async function submitDepositRequest(button){
   toast(err.message);
  }finally{
   isLoading=false;
-  if(button.isConnected){button.disabled=false;button.innerHTML=`Done ${I('check')}`;}
+  if(button.isConnected)setButtonLoading(button,false);
  }
 }
 async function applyTransaction(type,raw,planId,requestId,note='',withdrawalAccountId=null){
@@ -553,7 +572,7 @@ if(action==='privacy'||action==='terms'){
 }
 });
 document.addEventListener('input',e=>{if(e.target.tagName==='INPUT'&&e.target.name==='amount'&&e.target.type==='text')formatMoneyInput(e.target);if(e.target.id==='portal-search')searchResults(e.target.value);if(e.target.id==='profile-referral-code'){e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g,'');const preview=e.target.value.trim().replace(/[\s-]+/g,'-');const link=$('#referral-link');if(link)link.value=preview?(state.user.referral_preview_type==='special'?specialReferralUrl(preview):referralUrl(preview)):'';}});
-document.addEventListener('submit',async e=>{const form=e.target;if(!['auth-form','money-form','profile-form','referral-code-form','franchise-form','withdrawal-account-form'].includes(form.id))return;e.preventDefault();if(isLoading)return;const data=Object.fromEntries(new FormData(form));if(typeof data.amount==='string')data.amount=data.amount.replace(/,/g,'');const submit=form.querySelector('[type=submit]');isLoading=true;submit.disabled=true;try{
+document.addEventListener('submit',async e=>{const form=e.target;if(!['auth-form','money-form','profile-form','referral-code-form','franchise-form','withdrawal-account-form'].includes(form.id))return;e.preventDefault();if(isLoading)return;const data=Object.fromEntries(new FormData(form));if(typeof data.amount==='string')data.amount=data.amount.replace(/,/g,'');const submit=form.querySelector('[type=submit]');isLoading=true;setButtonLoading(submit,true);try{
 if(form.id==='franchise-form'){await submitFranchiseApplication(form,data);}
 if(form.id==='withdrawal-account-form'){const response=await api('withdrawal-accounts','POST',data);state.withdrawal_accounts=response.withdrawal_accounts;render();toast('Withdrawal account saved.');}
 if(form.id==='money-form'){
@@ -592,7 +611,7 @@ if(form.id==='auth-form'){
  if(kind==='forgot'){await api('forgot-password','POST',{email:data.email});errorIn(form,'If an account exists for this email, a password reset link has been requested.',true);}
  else{const isNewSignup=kind==='register'||kind==='google-register',endpoint=kind==='register'?'register':kind==='google-register'?'google-register':'login';const result=await api(endpoint,'POST',data);state=result;if(state.user)startPresenceHeartbeat();googleOnboardingProfile=null;if(state.user&&!state.user.is_admin&&!isNewSignup)window.MomsTouchInstall?.showForUser(state.user.id);go(isPortalAdmin()?'admin':authDestination());toast(isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');if(isNewSignup&&state.user&&!state.user.is_admin)window.setTimeout(openHomeScreenBonusWelcome,500);else if(state.user&&!state.user.is_admin){window.setTimeout(()=>maybeShowDailyPromotionPopup(),700);window.setTimeout(()=>maybeShowHomeScreenNotificationPrompt(),700);}}
 }
-}catch(err){errorIn(form,err.message);}finally{isLoading=false;if(submit.isConnected)submit.disabled=false;}});
+}catch(err){errorIn(form,err.message);}finally{isLoading=false;if(submit.isConnected)setButtonLoading(submit,false);}});
 document.addEventListener('keydown',e=>{if(!currentModal)return;if(e.key==='Escape'){if(isLoading&&pendingDeposit?.bank)return;pendingDeposit=null;closeModal();return;}if(e.key==='Tab'){const elements=[...$('.modal').querySelectorAll('button,a,input,select,textarea,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length&&!x.closest('[hidden]'));const first=elements[0],last=elements[elements.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('.modal'))){e.preventDefault();last?.focus();}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===$('.modal'))){e.preventDefault();first?.focus();}}});
 async function loadGoogleOnboarding(){if(route()!=='google-onboarding'||state.user)return;try{googleOnboardingProfile=await api('google-onboarding');}catch(error){googleOnboardingProfile=null;googleOnboardingError=error.message;history.replaceState(null,'','/login');}}
 window.addEventListener('popstate',handleRouteChange);
