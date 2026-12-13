@@ -13,7 +13,7 @@ function clearAdminCache() {
   adminNotificationStatsRequest++;
 }
 function adminRoute() {
-  const q = new URLSearchParams(location.hash.split('?')[1] || '');
+  const q = new URLSearchParams(location.search);
   return {
     tab: ['overview', 'members', 'deposits', 'withdrawals', 'requests', 'receipts', 'audit'].includes(q.get('tab')) ? q.get('tab') : 'overview',
     user: q.get('user') || '',
@@ -24,7 +24,7 @@ function adminRoute() {
   };
 }
 function adminLink(tab, extra = {}) {
-  return '#/admin?' + new URLSearchParams({
+  return '/admin?' + new URLSearchParams({
     tab,
     ...extra
   });
@@ -640,7 +640,7 @@ document.addEventListener('click', event => {
   if (event.detail === 1) {
     clearTimeout(adminMemberNameClickTimer);
     adminMemberNameClickTimer = setTimeout(() => {
-      location.hash = name.hash.slice(1);
+      navigateTo(name.href);
       adminMemberNameClickTimer = undefined;
     }, 300);
   } else if (event.detail === 2) {
@@ -660,10 +660,10 @@ document.addEventListener('submit', async e => {
     e.preventDefault();
     e.stopImmediatePropagation();
     const r = adminRoute();
-    location.hash = adminLink('members', {
+    navigateTo(adminLink('members', {
       search: form.elements.search.value.trim(),
       account_type: r.accountType
-    }).slice(1);
+    }));
     return;
   }
   if (!['admin-money-form', 'admin-review-form', 'admin-classify-form', 'admin-label-form', 'admin-certificate-form', 'admin-agreement-form', 'admin-stop-plan-form', 'admin-upgrade-plan-form'].includes(form.id)) return;
@@ -751,7 +751,7 @@ document.addEventListener('submit', async e => {
     form.querySelectorAll('button[type=submit]').forEach(b => b.disabled = false);
   }
 }, true);
-window.addEventListener('hashchange', clearAdminCache);
+window.addEventListener('popstate', clearAdminCache);
 let adminPresenceRefreshInFlight = false;
 window.setInterval(async () => {
   var _adminPageCache$get;

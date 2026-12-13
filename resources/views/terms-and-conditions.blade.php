@@ -32,7 +32,7 @@
 </head>
 <body>
     <main class="terms-page">
-        <a class="terms-back" href="/#/dashboard">← Back to Mom’s Touch</a>
+        <a class="terms-back" href="/dashboard">← Back to Mom’s Touch</a>
         <article class="terms-card">
             {!! $content !!}
         </article>

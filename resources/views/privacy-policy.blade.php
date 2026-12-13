@@ -35,7 +35,7 @@
 </head>
 <body>
     <main class="privacy-page">
-        <a class="privacy-back" href="/#/dashboard">← Back to Mom’s Touch</a>
+        <a class="privacy-back" href="/dashboard">← Back to Mom’s Touch</a>
         <article class="privacy-card">
             {!! $content !!}
         </article>

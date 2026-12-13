@@ -59,7 +59,7 @@
         mainMenuButton.onclick = event => {
             event.preventDefault();
             if (isMainMenu()) {
-                location.assign('/#/dashboard');
+                location.assign('/dashboard');
                 return;
             }
 

@@ -113,7 +113,7 @@ class WalletRequestService
                 $requestType = $type === 'deposit' ? 'deposit' : 'withdrawal';
                 $notifications->notifyAdmins(
                     'A member submitted a new '.$requestType.' request. Sign in to review it.',
-                    $type === 'deposit' ? '/#/admin?tab=deposits' : '/#/admin?tab=withdrawals',
+                    $type === 'deposit' ? '/admin?tab=deposits' : '/admin?tab=withdrawals',
                     'New '.$requestType.' request'
                 );
             }

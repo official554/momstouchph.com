@@ -29,7 +29,7 @@ class PortalController extends Controller
         if ($updated === 1 && $wasOffline && ! $user->is_admin && ! $user->is_dummy) {
             app(WebPushNotificationService::class)->notifyAdmins(
                 'A member has come online. Open the member directory to see who is active.',
-                '/#/admin?tab=members',
+                '/admin?tab=members',
                 'Member came online'
             );
         }

@@ -139,9 +139,9 @@
 
     $('claim-button').addEventListener('click', claim);
     $('close-dialog').addEventListener('click', () => $('success-dialog').close());
-    $('raffle-login-link').href = '/#/login?return=korea-raffle';
+    $('raffle-login-link').href = '/login?return=korea-raffle';
     const backButton = document.createElement('a');
-    backButton.href = '/#/events';
+    backButton.href = '/events';
     backButton.textContent = '← Back to portal';
     backButton.setAttribute('aria-label', 'Back to Mom’s Touch portal events');
     Object.assign(backButton.style, {

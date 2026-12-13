@@ -29,7 +29,7 @@ class InvestmentReminderService
             $queued = app(WebPushNotificationService::class)->notify(
                 $member->id,
                 'Ready to take a look? Explore the investment plans available in your account.',
-                '/#/investments',
+                '/investments',
                 'Explore your investment plans',
                 true,
                 $reminderDay

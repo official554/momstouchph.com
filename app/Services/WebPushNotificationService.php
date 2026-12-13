@@ -14,7 +14,7 @@ class WebPushNotificationService
     public function notify(
         int $userId,
         string $message,
-        string $url = '/#/wallet',
+        string $url = '/wallet',
         string $title = 'Mom’s Touch account update',
         bool $onlyIfNoInvestment = false,
         ?string $investmentReminderDay = null,
@@ -62,7 +62,7 @@ class WebPushNotificationService
     public function send(
         int $userId,
         string $message,
-        string $url = '/#/wallet',
+        string $url = '/wallet',
         string $title = 'Mom’s Touch account update',
         bool $onlyIfNoInvestment = false,
         ?string $investmentReminderDay = null,

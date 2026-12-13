@@ -43,7 +43,7 @@ class EnforceAuthenticatedSessionLifetime
                     return response()->json(['message' => 'Your session expired. Please sign in again.'], 401);
                 }
 
-                return redirect('/#/login');
+                return redirect('/login');
             }
 
             $request->session()->put('authenticated_last_activity_at', $now);

@@ -67,7 +67,7 @@ class InvestmentPlanSlotService
             DB::afterCommit(static function () use ($message, $title): void {
                 app(WebPushNotificationService::class)->notifyAdmins(
                     $message,
-                    '/#/investments',
+                    '/investments',
                     $title
                 );
             });

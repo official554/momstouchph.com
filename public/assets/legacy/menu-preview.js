@@ -57,7 +57,7 @@
       var _tabs$querySelector2, _document$getElementB;
       event.preventDefault();
       if (isMainMenu()) {
-        location.assign('/#/dashboard');
+        location.assign('/dashboard');
         return;
       }
       (_tabs$querySelector2 = tabs.querySelector('.tab')) === null || _tabs$querySelector2 === void 0 || _tabs$querySelector2.click();

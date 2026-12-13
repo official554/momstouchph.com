@@ -1,11 +1,10 @@
 <?php
-use App\Http\Controllers\{AdminBackupController, AdminController, AuthController, FranchiseApplicationController, GoogleAuthController, KoreaRaffleController, PortalController, PromotionController, PushSubscriptionController, VisitorVerificationController, WithdrawalAccountController};
-use App\Http\Middleware\{EnsureAdministrator, EnsureVisitorVerified};
+use App\Http\Controllers\{AdminBackupController, AdminController, AuthController, FranchiseApplicationController, GoogleAuthController, KoreaRaffleController, PortalController, PromotionController, PushSubscriptionController, WithdrawalAccountController};
+use App\Http\Middleware\EnsureAdministrator;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 use League\CommonMark\GithubFlavoredMarkdownConverter;
 
-Route::get('/', [VisitorVerificationController::class, 'show'])->name('home');
+Route::view('/', 'portal')->name('home');
 Route::get('/privacy-policy', function () {
     $path = base_path('Moms_Touch_PH_Website_Privacy_Policy.md');
     abort_unless(is_file($path), 404);
@@ -42,19 +41,12 @@ Route::get('/terms-and-conditions', function () {
         'content' => $converter->convert($markdown)->getContent(),
     ]);
 })->name('terms-and-conditions');
-Route::get('/login', fn () => redirect('/#/login'))->name('login');
-Route::get('/register', function (\Illuminate\Http\Request $request) {
-    $referralCode = trim((string) $request->query('ref'));
-    $destination = '/#/register';
-    if ($referralCode !== '') {
-        $destination .= '?ref='.rawurlencode(Str::upper($referralCode));
-    }
-    return redirect($destination);
-})->name('register');
+Route::view('/login', 'portal')->name('login');
+Route::view('/register', 'portal')->name('register');
 Route::get('/certificates/{certificate}/view', [AdminController::class, 'viewCertificate'])
     ->middleware('signed')
     ->name('certificates.view');
-Route::get('/forgot-password', fn () => redirect('/#/forgot'))->name('password.request');
+Route::view('/forgot-password', 'portal')->name('password.request');
 Route::get('/moms-touch-korea-raffle.html', fn () => redirect('/moms-touch-korea-raffle', 301));
 Route::get('/moms-touch-korea-raffle', fn () => response()->file(public_path('moms-touch-korea-raffle.html')));
 Route::get('/moms-touch-philippines-menu-preview.html', fn () => redirect('/moms-touch-philippines-menu-preview', 301));
@@ -74,11 +66,10 @@ Route::get('/moms-touch-philippines-menu-preview', function (\Illuminate\Http\Re
 });
 Route::get('/reset-password/{token}', fn (string $token) => view('reset-password', ['token' => $token]))->middleware('guest')->name('password.reset');
 Route::post('/reset-password', [AuthController::class, 'reset'])->middleware(['guest', 'throttle:6,1'])->name('password.update');
-Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware([EnsureVisitorVerified::class, 'throttle:10,1'])->name('google.redirect');
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware('throttle:10,1')->name('google.redirect');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:10,1')->name('google.callback');
 
-Route::post('/portal/visitor-verification', [VisitorVerificationController::class, 'verify'])->middleware('throttle:10,1');
-Route::prefix('portal')->middleware(EnsureVisitorVerified::class)->group(function () {
+Route::prefix('portal')->group(function () {
     Route::get('/state', [PortalController::class, 'state']);
     Route::get('/promotions/korea-raffle', [KoreaRaffleController::class, 'status'])->middleware('throttle:60,1');
     Route::middleware('guest')->group(function () {
@@ -129,4 +120,9 @@ Route::prefix('portal')->middleware(EnsureVisitorVerified::class)->group(functio
             Route::get('/audit', [AdminController::class, 'audit']);
         });
     });
+
 });
+
+foreach (['dashboard', 'wallet', 'investments', 'events', 'franchising', 'menu', 'account', 'admin', 'google-onboarding'] as $portalPath) {
+    Route::view('/'.$portalPath, 'portal')->name('portal.'.$portalPath);
+}

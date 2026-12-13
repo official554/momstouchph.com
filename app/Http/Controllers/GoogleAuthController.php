@@ -158,7 +158,7 @@ class GoogleAuthController extends Controller
 
             $this->completeLogin($request, $user);
 
-            return redirect('/#/dashboard');
+            return redirect('/dashboard');
         }
 
         $request->session()->put('google_onboarding', [
@@ -168,7 +168,7 @@ class GoogleAuthController extends Controller
             'referral_code' => $request->session()->pull('google_signup_referral', ''),
         ]);
 
-        return redirect('/#/google-onboarding');
+        return redirect('/google-onboarding');
     }
 
     public function onboarding(Request $request): JsonResponse
@@ -258,7 +258,7 @@ class GoogleAuthController extends Controller
         $this->completeLogin($request, $user);
         app(WebPushNotificationService::class)->notifyAdmins(
             'A new member has created an account. Open the member directory to view the account.',
-            '/#/admin?tab=members',
+            '/admin?tab=members',
             'New user registered'
         );
 
@@ -357,6 +357,6 @@ class GoogleAuthController extends Controller
     {
         $request->session()->forget(['google_oauth_state', 'google_oauth_nonce', 'google_oauth_verifier', 'google_onboarding', 'google_signup_referral']);
 
-        return redirect('/#/login?google_error='.rawurlencode($error));
+        return redirect('/login?google_error='.rawurlencode($error));
     }
 }

@@ -302,7 +302,7 @@ class AdminController extends Controller
         app(WebPushNotificationService::class)->notify(
             $user->id,
             'Your '.$allocation->plan_name.' plan was stopped by an administrator. Previous interest history and earnings remain unchanged.',
-            '/#/investments',
+            '/investments',
             'Investment plan stopped'
         );
 
@@ -423,7 +423,7 @@ class AdminController extends Controller
         app(WebPushNotificationService::class)->notify(
             $user->id,
             'Your plan was upgraded to '.$newAllocation->plan_name.' with a new amount of '.$this->phpMoney($newCents).'.',
-            '/#/investments',
+            '/investments',
             'Investment plan upgraded'
         );
 
@@ -670,7 +670,7 @@ class AdminController extends Controller
             ? $notifications->notify(
                 $user->id,
                 'An administrator added the one-time ₱200 Home Screen bonus to your wallet.',
-                '/#/wallet',
+                '/wallet',
                 'Your Mom’s Touch bonus was added',
             )
             : false;

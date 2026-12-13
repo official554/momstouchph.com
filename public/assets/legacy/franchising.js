@@ -7,7 +7,7 @@ const siteStatusLabels = {
   secured: 'I own or lease a potential site'
 };
 function authDestination() {
-  const destination = new URLSearchParams(location.hash.split('?')[1] || '').get('return');
+  const destination = new URLSearchParams(location.search).get('return');
   return destination === 'franchising' ? 'franchising' : destination === 'korea-raffle' ? 'korea-raffle' : 'dashboard';
 }
 function applicationStatus(application) {

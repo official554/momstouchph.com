@@ -6,8 +6,8 @@ let adminNotificationStatsLoading=false;
 let adminNotificationStatsRequest=0;
 const adminTabs=[['overview','grid','Overview'],['members','user','Members'],['deposits','downLeft','Deposit requests'],['withdrawals','upRight','Withdrawal requests'],['receipts','eye','Receipt Logs'],['audit','clock','Activity log']];
 function clearAdminCache(){adminPageCache.clear();adminNotificationStats=null;adminNotificationStatsLoading=false;adminNotificationStatsRequest++;}
-function adminRoute(){const q=new URLSearchParams(location.hash.split('?')[1]||'');return {tab:['overview','members','deposits','withdrawals','requests','receipts','audit'].includes(q.get('tab'))?q.get('tab'):'overview',user:q.get('user')||'',search:q.get('search')||'',accountType:['real','dummy'].includes(q.get('account_type'))?q.get('account_type'):'real',status:['pending','approved','rejected','all'].includes(q.get('status'))?q.get('status'):'pending',page:Math.max(1,Number(q.get('page'))||1)};}
-function adminLink(tab,extra={}){return '#/admin?'+new URLSearchParams({tab,...extra});}
+function adminRoute(){const q=new URLSearchParams(location.search);return {tab:['overview','members','deposits','withdrawals','requests','receipts','audit'].includes(q.get('tab'))?q.get('tab'):'overview',user:q.get('user')||'',search:q.get('search')||'',accountType:['real','dummy'].includes(q.get('account_type'))?q.get('account_type'):'real',status:['pending','approved','rejected','all'].includes(q.get('status'))?q.get('status'):'pending',page:Math.max(1,Number(q.get('page'))||1)};}
+function adminLink(tab,extra={}){return '/admin?'+new URLSearchParams({tab,...extra});}
 function adminResource(r=adminRoute()){if(r.tab==='overview')return 'overview';if(r.tab==='members')return r.user?'users/'+encodeURIComponent(r.user):'users?'+new URLSearchParams({search:r.search,account_type:r.accountType,page:r.page});if(r.tab==='deposits')return r.user?'users/'+encodeURIComponent(r.user):'deposit-users?'+new URLSearchParams({status:r.status,page:r.page});if(r.tab==='receipts')return 'receipt-logs?page='+r.page;if(r.tab==='audit')return 'audit?page='+r.page;return 'requests?'+new URLSearchParams({type:r.tab==='withdrawals'?'withdraw':'all',status:r.status,page:r.page});}
 function adminFinancialEnabled(){return native&&window.PORTAL_CONFIG?.financial_operations_enabled===true;}
 function adminNotificationBadge(count){const value=Number(count)||0;return value>0?`<span class="admin-nav-count" aria-label="${value} pending">${value}</span>`:'';}
@@ -242,9 +242,9 @@ document.addEventListener('click',async e=>{
   if(action==='admin-edit-operation'){const form=control.closest('form');restoreAdminMoneyForm(form);form.querySelector('[name=amount]').focus();}
  }catch(err){toast(err.message);}
 },true);
-document.addEventListener('click',event=>{const name=event.target.closest('a[data-member-classify]');if(!name||!isPortalAdmin()||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.detail===0)return;event.preventDefault();if(event.detail===1){clearTimeout(adminMemberNameClickTimer);adminMemberNameClickTimer=setTimeout(()=>{location.hash=name.hash.slice(1);adminMemberNameClickTimer=undefined;},300);}else if(event.detail===2){clearTimeout(adminMemberNameClickTimer);adminMemberNameClickTimer=undefined;}},true);
+document.addEventListener('click',event=>{const name=event.target.closest('a[data-member-classify]');if(!name||!isPortalAdmin()||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.detail===0)return;event.preventDefault();if(event.detail===1){clearTimeout(adminMemberNameClickTimer);adminMemberNameClickTimer=setTimeout(()=>{navigateTo(name.href);adminMemberNameClickTimer=undefined;},300);}else if(event.detail===2){clearTimeout(adminMemberNameClickTimer);adminMemberNameClickTimer=undefined;}},true);
 document.addEventListener('dblclick',event=>{const name=event.target.closest('[data-member-classify]');if(!name||!isPortalAdmin())return;event.preventDefault();openAdminClassification(name.dataset.memberClassify);});
-document.addEventListener('submit',async e=>{const form=e.target;if(form.id==='admin-search-form'){e.preventDefault();e.stopImmediatePropagation();const r=adminRoute();location.hash=adminLink('members',{search:form.elements.search.value.trim(),account_type:r.accountType}).slice(1);return;}if(!['admin-money-form','admin-review-form','admin-classify-form','admin-label-form','admin-certificate-form','admin-agreement-form','admin-stop-plan-form','admin-upgrade-plan-form'].includes(form.id))return;e.preventDefault();e.stopImmediatePropagation();if(!isPortalAdmin()||isLoading)return;const data=Object.fromEntries(new FormData(form));if(typeof data.amount==='string')data.amount=data.amount.replace(/,/g,'');
+document.addEventListener('submit',async e=>{const form=e.target;if(form.id==='admin-search-form'){e.preventDefault();e.stopImmediatePropagation();const r=adminRoute();navigateTo(adminLink('members',{search:form.elements.search.value.trim(),account_type:r.accountType}));return;}if(!['admin-money-form','admin-review-form','admin-classify-form','admin-label-form','admin-certificate-form','admin-agreement-form','admin-stop-plan-form','admin-upgrade-plan-form'].includes(form.id))return;e.preventDefault();e.stopImmediatePropagation();if(!isPortalAdmin()||isLoading)return;const data=Object.fromEntries(new FormData(form));if(typeof data.amount==='string')data.amount=data.amount.replace(/,/g,'');
  try{if(form.id==='admin-money-form'&&form.dataset.stage!=='confirm'){showAdminMoneyReview(form,data);return;}
  if(form.id==='admin-upgrade-plan-form')validateAdminUpgrade(form,data);
  isLoading=true;form.querySelectorAll('button[type=submit]').forEach(b=>b.disabled=true);
@@ -259,7 +259,7 @@ document.addEventListener('submit',async e=>{const form=e.target;if(form.id==='a
  }catch(err){if(form.id==='admin-money-form'&&form.dataset.stage==='confirm')restoreAdminMoneyForm(form);errorIn(form,err.message);}finally{isLoading=false;form.querySelectorAll('button[type=submit]').forEach(b=>b.disabled=false);}
 },true);
 
-window.addEventListener('hashchange',clearAdminCache);
+window.addEventListener('popstate',clearAdminCache);
 let adminPresenceRefreshInFlight=false;
 window.setInterval(async()=>{
  const r=adminRoute();

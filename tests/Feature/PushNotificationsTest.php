@@ -189,10 +189,10 @@ class PushNotificationsTest extends TestCase
         Queue::assertPushed(SendWebPushNotification::class, 4);
         foreach ($admins as $admin) {
             Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $admin->id
-                && $job->url === '/#/admin?tab=deposits'
+                && $job->url === '/admin?tab=deposits'
                 && $job->title === 'New deposit request');
             Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $admin->id
-                && $job->url === '/#/admin?tab=withdrawals'
+                && $job->url === '/admin?tab=withdrawals'
                 && $job->title === 'New withdrawal request');
         }
     }
@@ -223,7 +223,7 @@ class PushNotificationsTest extends TestCase
 
         Queue::assertPushed(SendWebPushNotification::class, 1);
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $admin->id
-            && $job->url === '/#/admin?tab=members'
+            && $job->url === '/admin?tab=members'
             && $job->title === 'New user registered');
         Queue::assertNotPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $unsubscribedAdmin->id);
 
@@ -245,7 +245,7 @@ class PushNotificationsTest extends TestCase
 
         Queue::assertPushed(SendWebPushNotification::class, 2);
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $admin->id
-            && $job->url === '/#/admin?tab=members'
+            && $job->url === '/admin?tab=members'
             && $job->title === 'New user registered');
     }
 
@@ -262,7 +262,7 @@ class PushNotificationsTest extends TestCase
         $this->postJson('/portal/presence')->assertOk();
         Queue::assertPushed(SendWebPushNotification::class, 1);
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $admin->id
-            && $job->url === '/#/admin?tab=members'
+            && $job->url === '/admin?tab=members'
             && $job->title === 'Member came online');
 
         $this->travel(3)->minutes();
@@ -295,15 +295,15 @@ class PushNotificationsTest extends TestCase
 
         Queue::assertPushed(SendWebPushNotification::class, 4);
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $admin->id
-            && $job->url === '/#/admin?tab=audit'
+            && $job->url === '/admin?tab=audit'
             && $job->title === 'Funds sent to member');
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $admin->id
-            && $job->url === '/#/admin?tab=audit'
+            && $job->url === '/admin?tab=audit'
             && $job->title === 'Package assigned to member');
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $member->id
-            && $job->url === '/#/wallet');
+            && $job->url === '/wallet');
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $member->id
-            && $job->url === '/#/investments'
+            && $job->url === '/investments'
             && $job->title === 'Your investment plan is active');
         Queue::assertNotPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $otherAdmin->id);
     }
@@ -338,7 +338,7 @@ class PushNotificationsTest extends TestCase
         ]);
         Queue::assertPushed(SendWebPushNotification::class, 1);
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $admin->id
-            && $job->url === '/#/investments'
+            && $job->url === '/investments'
             && $job->title === 'Investment slot update'
             && $job->message === 'Mom’s Select now has 48 slots remaining.');
     }
@@ -402,7 +402,7 @@ class PushNotificationsTest extends TestCase
 
         Queue::assertPushed(SendWebPushNotification::class, 1);
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $member->id
-            && $job->url === '/#/investments'
+            && $job->url === '/investments'
             && $job->title === 'Explore your investment plans'
             && $job->onlyIfNoInvestment
             && str_contains($job->message, 'investment plans'));
@@ -442,7 +442,7 @@ class PushNotificationsTest extends TestCase
             ->assertCreated();
 
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $member->id
-            && $job->url === '/#/investments'
+            && $job->url === '/investments'
             && $job->onlyIfNoInvestment);
         $this->assertNotNull($member->fresh()->investment_nudge_sent_at);
     }
@@ -471,7 +471,7 @@ class PushNotificationsTest extends TestCase
         Artisan::call('portal:investment-reminders');
         Queue::assertPushed(SendWebPushNotification::class, 1);
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $uninvested->id
-            && $job->url === '/#/investments');
+            && $job->url === '/investments');
 
         Artisan::call('portal:investment-reminders');
         Queue::assertPushed(SendWebPushNotification::class, 1);

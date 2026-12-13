@@ -75,14 +75,14 @@ class WalletAdministrationService
             $details
                 ? 'A package was assigned to a member. Open the activity log to review the action.'
                 : 'Funds were sent to a member. Open the activity log to review the action.',
-            '/#/admin?tab=audit',
+            '/admin?tab=audit',
             $details ? 'Package assigned to member' : 'Funds sent to member'
         );
 
         return $notifications->notify(
             $member->id,
             $message,
-            $details ? '/#/investments' : '/#/wallet',
+            $details ? '/investments' : '/wallet',
             $details ? 'Your investment plan is active' : 'Mom’s Touch account update'
         );
     }

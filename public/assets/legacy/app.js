@@ -1,6 +1,6 @@
 'use strict';
 
-var _window$PORTAL_CONFIG, _state, _state$franchise_appl, _window$PORTAL_CONFIG11;
+var _window$PORTAL_CONFIG, _state, _state$franchise_appl;
 const icons = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   wallet: '<path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14v10H6a3 3 0 0 1-3-3V7"/><path d="M20 12h-5v5h5"/><path d="M17 14.5h.01"/>',
@@ -313,9 +313,32 @@ const depositBankLogos = {
   palawan_pay: '/assets/Palawan%20Pay.svg?v=20261127-palawan-pay'
 };
 const nav = [['dashboard', 'grid', 'Overview'], ['wallet', 'wallet', 'My wallet'], ['investments', 'trend', 'Investments'], ['events', 'events', 'Events & Promotions'], ['franchising', 'store', 'Franchising'], ['menu', 'burger', 'Our menu'], ['account', 'user', 'My account']];
+const appRoutes = [...nav.map(n => n[0]), 'login', 'register', 'forgot-password', 'google-onboarding', 'admin'];
 function route() {
-  let p = location.hash.replace('#/', '').split('?')[0];
-  return [...nav.map(n => n[0]), 'login', 'register', 'forgot', 'google-onboarding', 'admin'].includes(p) ? p : 'login';
+  const p = location.pathname.split('/').filter(Boolean).pop() || 'login';
+  return p === 'forgot-password' ? 'forgot' : appRoutes.includes(p) ? p : 'login';
+}
+function isPortalPath(pathname) {
+  const normalized = pathname.replace(/\/+$/, '');
+  return pathname === '/' && normalized === '' || normalized.split('/').filter(Boolean).length === 1 && appRoutes.includes(normalized.slice(1));
+}
+function navigateTo(href, replace = false) {
+  const target = new URL(href, location.href);
+  if (target.origin !== location.origin || !isPortalPath(target.pathname)) return false;
+  const destination = target.pathname + target.search;
+  history[replace ? 'replaceState' : 'pushState'](null, '', destination);
+  handleRouteChange();
+  return true;
+}
+async function handleRouteChange() {
+  pendingDeposit = null;
+  showPortalLoader(portalLoaderDuration(route()));
+  closeModal();
+  await loadGoogleOnboarding();
+  render();
+  window.scrollTo({
+    top: 0
+  });
 }
 function showPortalLoader(minimumMs = 0) {
   const loader = $('#portal-loader');
@@ -490,7 +513,7 @@ function go(p) {
   showPortalLoader(portalLoaderDuration(p));
   if (route() === p) {
     render();
-  } else location.hash = '/' + p;
+  } else navigateTo('/' + p);
 }
 function signed() {
   if (state.user) return true;
@@ -559,7 +582,7 @@ function shell(body, page) {
   var _nav$find;
   const user = state.user,
     polishedPage = ['wallet', 'investments', 'events', 'franchising', 'account'].includes(page);
-  return `<aside class="sidebar"><a class="brand-link" href="#/dashboard" aria-label="Mom’s Touch overview">${brand()}</a><p class="brand-sub">YOUR MEMBER SPACE</p><p class="nav-label">THE EVERYDAY GOOD</p><nav class="side-nav" aria-label="Main navigation">${nav.map(([id, icon, label]) => `<a href="#/${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${I(icon)}<span>${label}</span>${id === 'events' ? `<span class="nav-count">${events.filter(e => e.status === 'ongoing').length}</span>` : ''}</a>`).join('')}</nav><div class="side-bottom"><div class="care-card"><div class="care-icon">${I('heart')}</div><h4>A little help, with care.</h4><p>We’re here to make your member experience feel easy.</p><button data-action="help">Visit help center ${I('arrow')}</button></div><div class="side-foot">${I('shield')}<span>Made with care. Always.</span></div></div></aside><div class="main-wrap"><header class="topbar"><a class="mobile-brand" href="#/dashboard" style="display:none">${brand('mobile-brand')}</a><div class="breadcrumb"><span>Member portal</span>${I('chevron')}<span>${((_nav$find = nav.find(n => n[0] === page)) === null || _nav$find === void 0 ? void 0 : _nav$find[2]) || 'Overview'}</span></div><div class="top-actions"><span class="language">${I('globe')} English</span><button class="icon-btn search-btn" data-action="search" aria-label="Search portal">${I('search')}</button><button class="icon-btn" data-action="notifications" aria-label="View notifications"><img class="notification-burger-icon" src="/burger-notification.svg" alt="" aria-hidden="true"><i class="unread"></i></button><span class="top-separator"></span><button class="profile-btn" data-action="${user ? 'account' : 'login'}" aria-label="${user ? 'Open my account' : 'Sign in'}"><span class="avatar">${user ? esc(user.name.split(' ').map(w => w[0]).slice(0, 2).join('')) : 'M'}</span><span class="profile-copy"><strong>${user ? esc(user.name.split(' ')[0]) : 'Hello, there'}</strong><small>${user ? 'Member' : 'Sign in to your space'}</small></span>${I('down')}</button></div></header><main class="content${polishedPage ? ' member-feature-page' : ''}">${serverError ? '<div class="form-error">We could not load your account. Refresh the page to try again.</div>' : ''}${body}<footer class="footer"><span>© 2026 Mom’s Touch. Made with care.</span><div class="footer-links"><button data-action="privacy">Privacy policy</button><button data-action="terms">Terms of use</button><button data-action="help">Need help?</button></div></footer></main></div><nav class="bottom-nav" aria-label="Mobile navigation">${[['dashboard', 'grid', 'Home'], ['wallet', 'wallet', 'Wallet'], ['investments', 'trend', 'Invest'], ['events', 'events', 'Events'], ['franchising', 'store', 'Franchise'], ['account', 'user', 'My']].map(([id, icon, label]) => `<a href="#/${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${I(icon)}<span>${label}</span></a>`).join('')}</nav>`;
+  return `<aside class="sidebar"><a class="brand-link" href="/dashboard" aria-label="Mom’s Touch overview">${brand()}</a><p class="brand-sub">YOUR MEMBER SPACE</p><p class="nav-label">THE EVERYDAY GOOD</p><nav class="side-nav" aria-label="Main navigation">${nav.map(([id, icon, label]) => `<a href="/${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${I(icon)}<span>${label}</span>${id === 'events' ? `<span class="nav-count">${events.filter(e => e.status === 'ongoing').length}</span>` : ''}</a>`).join('')}</nav><div class="side-bottom"><div class="care-card"><div class="care-icon">${I('heart')}</div><h4>A little help, with care.</h4><p>We’re here to make your member experience feel easy.</p><button data-action="help">Visit help center ${I('arrow')}</button></div><div class="side-foot">${I('shield')}<span>Made with care. Always.</span></div></div></aside><div class="main-wrap"><header class="topbar"><a class="mobile-brand" href="/dashboard" style="display:none">${brand('mobile-brand')}</a><div class="breadcrumb"><span>Member portal</span>${I('chevron')}<span>${((_nav$find = nav.find(n => n[0] === page)) === null || _nav$find === void 0 ? void 0 : _nav$find[2]) || 'Overview'}</span></div><div class="top-actions"><span class="language">${I('globe')} English</span><button class="icon-btn search-btn" data-action="search" aria-label="Search portal">${I('search')}</button><button class="icon-btn" data-action="notifications" aria-label="View notifications"><img class="notification-burger-icon" src="/burger-notification.svg" alt="" aria-hidden="true"><i class="unread"></i></button><span class="top-separator"></span><button class="profile-btn" data-action="${user ? 'account' : 'login'}" aria-label="${user ? 'Open my account' : 'Sign in'}"><span class="avatar">${user ? esc(user.name.split(' ').map(w => w[0]).slice(0, 2).join('')) : 'M'}</span><span class="profile-copy"><strong>${user ? esc(user.name.split(' ')[0]) : 'Hello, there'}</strong><small>${user ? 'Member' : 'Sign in to your space'}</small></span>${I('down')}</button></div></header><main class="content${polishedPage ? ' member-feature-page' : ''}">${serverError ? '<div class="form-error">We could not load your account. Refresh the page to try again.</div>' : ''}${body}<footer class="footer"><span>© 2026 Mom’s Touch. Made with care.</span><div class="footer-links"><button data-action="privacy">Privacy policy</button><button data-action="terms">Terms of use</button><button data-action="help">Need help?</button></div></footer></main></div><nav class="bottom-nav" aria-label="Mobile navigation">${[['dashboard', 'grid', 'Home'], ['wallet', 'wallet', 'Wallet'], ['investments', 'trend', 'Invest'], ['events', 'events', 'Events'], ['franchising', 'store', 'Franchise'], ['account', 'user', 'My']].map(([id, icon, label]) => `<a href="/${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${I(icon)}<span>${label}</span></a>`).join('')}</nav>`;
 }
 function heading(kicker, title, desc, actions = '') {
   return `<div class="page-heading"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1>${desc ? `<p>${desc}</p>` : ''}</div>${actions ? `<div class="heading-actions">${actions}</div>` : ''}</div>`;
@@ -766,7 +789,7 @@ function dashboard() {
   const referralPreviewType = ((_state$user2 = state.user) === null || _state$user2 === void 0 ? void 0 : _state$user2.referral_preview_type) === 'special' ? 'special' : 'standard';
   const headingMarkup = heading('YOUR EVERYDAY, A LITTLE BETTER', state.user ? `Good to see you, ${esc(state.user.name.split(' ')[0])}.` : 'Your good things, in one place.', '', `<button class="btn btn-outline" data-action="activity">${I('clock')}View activity</button><button class="btn btn-primary" type="button" data-action="copy-referral" data-referral-code="${esc(referralCode)}" data-preview-type="${referralPreviewType}" ${referralCode ? '' : 'disabled title="A referral code is needed to create your link."'}>Copy ${referralPreviewType === 'special' ? 'special preview link' : 'referral link'}</button>`);
   const summary = `<section class="summary-grid" aria-label="Account summary">${walletCard()}<div class="stat-card"><div class="stat-top">Total invested <span class="stat-icon">${I('trend')}</span></div><div class="stat-value">${cash(state.wallet.invested).split('.')[0]}<span class="decimal">.${cash(state.wallet.invested).split('.')[1]}</span></div><div class="stat-note"><span class="status-dot"></span>${state.investments.length} investment allocations</div></div><div class="stat-card"><div class="stat-top">Interest Earned <span class="stat-icon green">${I('leaf')}</span></div><div class="stat-value">${cash(state.wallet.earnings || 0).split('.')[0]}<span class="decimal">.${cash(state.wallet.earnings || 0).split('.')[1]}</span></div><div class="stat-note">${I('clock')}Total interest credited</div></div></section>`;
-  const lower = `<section class="middle-grid investments-only">${investmentsMini()}</section><section><div class="section-head"><div><h2>A little more to look forward to.</h2><p>The latest bites, moments, and member updates.</p></div><a class="btn-link" href="#/events">All events ${I('arrow')}</a></div><div class="dashboard-lower">${featureBanner()}<div class="member-promo franchise-promo">${I('store')}<h3>A new chapter.<br>Your personal touch.</h3><p>Have a place in mind for Mom’s Touch? Let’s start with an introduction.</p><a class="btn-link" href="#/franchising">Explore franchising ${I('arrow')}</a></div></div></section><section class="panel transactions"><div class="panel-head"><h2>Recent activity</h2><button class="btn-link" data-action="activity">View all ${I('arrow')}</button></div>${transactionsTable(3, false)}</section>${walletNotice()}`;
+  const lower = `<section class="middle-grid investments-only">${investmentsMini()}</section><section><div class="section-head"><div><h2>A little more to look forward to.</h2><p>The latest bites, moments, and member updates.</p></div><a class="btn-link" href="/events">All events ${I('arrow')}</a></div><div class="dashboard-lower">${featureBanner()}<div class="member-promo franchise-promo">${I('store')}<h3>A new chapter.<br>Your personal touch.</h3><p>Have a place in mind for Mom’s Touch? Let’s start with an introduction.</p><a class="btn-link" href="/franchising">Explore franchising ${I('arrow')}</a></div></div></section><section class="panel transactions"><div class="panel-head"><h2>Recent activity</h2><button class="btn-link" data-action="activity">View all ${I('arrow')}</button></div>${transactionsTable(3, false)}</section>${walletNotice()}`;
   return `<div class="member-dashboard">${headingMarkup}${summary}${lower}</div>`;
 }
 function wallet() {
@@ -803,10 +826,10 @@ function highlightMenuPreviewEvent() {
   });
 }
 function eventsPage() {
-  const highlightMenuPreview = new URLSearchParams(location.hash.split('?')[1] || '').get('highlight') === 'menu-preview';
+  const highlightMenuPreview = new URLSearchParams(location.search).get('highlight') === 'menu-preview';
   if (highlightMenuPreview) {
     eventTab = 'ongoing';
-    history.replaceState(null, '', '#/events');
+    history.replaceState(null, '', '/events');
     window.setTimeout(highlightMenuPreviewEvent, 50);
   }
   const isPromotion = eventTab === 'promotions',
@@ -817,15 +840,13 @@ function menuPage() {
   return heading('FRESH FROM THE KITCHEN', 'Made with care. Craved by you.', 'A few favorites for your next feel-good moment.') + `<div class="filters" aria-label="Menu categories">${['All', 'Burgers', 'Chicken', 'Sides'].map(c => `<button class="filter-chip ${c === menuFilter ? 'active' : ''}" data-action="menu-filter" data-id="${c}" aria-pressed="${c === menuFilter}">${c}</button>`).join('')}</div><section class="menu-grid">${menu.filter(m => menuFilter === 'All' || m.cat === menuFilter).map(m => `<article class="menu-card"><div class="menu-image"><img src="${imageUrl(m.image)}" alt="${m.name}" loading="lazy"></div><h3>${m.name}</h3><p>${m.desc}</p><button class="btn-link" data-action="menu-detail" data-id="${m.id}">Take a closer look ${I('arrow')}</button></article>`).join('')}</section><div class="demo-notice">${I('burger')}Menu inspiration only. Availability varies by location.</div>`;
 }
 function referralUrl(code) {
-  const url = new URL('/', window.location.origin);
+  const url = new URL('/register', window.location.origin);
   url.searchParams.set('ref', code);
-  url.hash = '/register';
   return url.toString();
 }
 function specialReferralUrl(code) {
-  const url = new URL('/', window.location.origin);
+  const url = new URL('/register', window.location.origin);
   url.searchParams.set('special_ref', code);
-  url.hash = '/register';
   return url.toString();
 }
 function withdrawalAccountsPanel() {
@@ -839,7 +860,7 @@ function memberCertificatesDialog() {
 }
 function accountMarkup() {
   var _state$user$referrer;
-  if (!state.user) return heading('YOUR VERY OWN SPACE', 'Hello, future member.', 'A warm welcome, and a simple place to call yours.') + `<div class="empty-state">${I('user')}<h3>Make yourself at home.</h3><p>Sign in to explore your wallet, try investment allocations, and see your account activity.</p><a class="btn btn-primary" href="#/login">Sign in ${I('arrow')}</a></div>`;
+  if (!state.user) return heading('YOUR VERY OWN SPACE', 'Hello, future member.', 'A warm welcome, and a simple place to call yours.') + `<div class="empty-state">${I('user')}<h3>Make yourself at home.</h3><p>Sign in to explore your wallet, try investment allocations, and see your account activity.</p><a class="btn btn-primary" href="/login">Sign in ${I('arrow')}</a></div>`;
   const referralPreviewType = state.user.referral_preview_type === 'special' ? 'special' : 'standard';
   const referralLink = state.user.referral_code ? referralPreviewType === 'special' ? specialReferralUrl(state.user.referral_code) : referralUrl(state.user.referral_code) : '';
   const referralsCount = Number(state.user.referrals_count) || 0;
@@ -867,9 +888,8 @@ function authPage(page) {
     register = page === 'register' || googleSignup,
     forgot = page === 'forgot';
   const registrationReferralCode = (googleOnboardingProfile === null || googleOnboardingProfile === void 0 ? void 0 : googleOnboardingProfile.referral_code) || (() => {
-    const hashParams = new URLSearchParams(location.hash.split('?')[1] || '');
     const searchParams = new URLSearchParams(location.search);
-    return (hashParams.get('ref') || searchParams.get('special_ref') || searchParams.get('ref') || '').trim().toUpperCase();
+    return (searchParams.get('special_ref') || searchParams.get('ref') || '').trim().toUpperCase();
   })();
   const showGoogleLogin = page === 'login' || page === 'register' && Boolean(registrationReferralCode);
   const registrationFields = register ? `
@@ -881,21 +901,20 @@ function authPage(page) {
   <div class="field"><label for="auth-gender">Gender</label><select id="auth-gender" name="gender" required><option value="" selected disabled>Select your gender</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option><option value="Prefer not to say">Prefer not to say</option></select></div>
   <div class="field"><label for="auth-marital-status">Marital status</label><select id="auth-marital-status" name="marital_status" required><option value="" selected disabled>Select your marital status</option><option value="Single">Single</option><option value="Married">Married</option><option value="Widowed">Widowed</option><option value="Separated">Separated</option></select></div>
   <div class="field auth-terms-consent"><label><input type="checkbox" name="terms_accepted" value="1" required> I agree to the <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Terms and Conditions</a> and acknowledge the <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</label></div>` : '';
-  const passwordFields = forgot || googleSignup ? '' : `<div class="field"><label for="auth-password">Password</label><div class="password-wrap"><input id="auth-password" name="password" type="password" placeholder="${register ? 'At least 8 characters' : 'Enter your password'}" required minlength="${register ? '8' : '1'}" maxlength="128" autocomplete="${register ? 'new-password' : 'current-password'}"><button type="button" class="password-toggle" data-action="password" aria-label="Show password">${I('eye')}</button></div></div>${register ? '<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="password_confirmation" type="password" placeholder="Re-enter your password" minlength="8" required autocomplete="new-password"></div>' : ''}`;
-  const loginOptions = !register && !forgot ? '<div class="auth-options"><a href="#/forgot">Forgot password?</a></div>' : '';
-  const emailField = googleSignup ? `<div class="field"><label for="auth-email">Verified Google email</label><input id="auth-email" value="${esc((googleOnboardingProfile === null || googleOnboardingProfile === void 0 ? void 0 : googleOnboardingProfile.email) || '')}" type="email" readonly><small>This address was verified by Google.</small></div>` : `<div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" placeholder="you@example.com" required autocomplete="email" maxlength="254"></div>`;
-  const authLinks = native ? `<div class="auth-alternate">${register || forgot ? `Already a member? <a href="#/login${authDestination() === 'franchising' ? '?return=franchising' : ''}">Sign in</a>` : `${(_window$PORTAL_CONFIG5 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG5 !== void 0 && _window$PORTAL_CONFIG5.registration_enabled ? 'New around here?' : 'Registration is currently closed. Existing member?'} <a href="#/${(_window$PORTAL_CONFIG6 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG6 !== void 0 && _window$PORTAL_CONFIG6.registration_enabled ? 'register' : 'login'}${authDestination() === 'franchising' ? '?return=franchising' : ''}">${(_window$PORTAL_CONFIG7 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG7 !== void 0 && _window$PORTAL_CONFIG7.registration_enabled ? 'Join the club' : 'Sign in'}</a>`}</div>` : '';
+  const passwordFields = forgot || googleSignup ? '' : `<div class="field"><label for="auth-password">Password</label><div class="password-wrap"><input id="auth-password" name="password" type="password" placeholder="${register ? 'At least 8 characters' : 'Enter your password'}" required minlength="${register ? '8' : '1'}" maxlength="128" autocomplete="${register ? 'new-password' : 'current-password'}"><button type="button" class="password-toggle" data-action="password" aria-label="Show password" aria-controls="auth-password" aria-pressed="false">${I('eye')}</button></div></div>${register ? '<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="password_confirmation" type="password" placeholder="Re-enter your password" minlength="8" required autocomplete="new-password"></div>' : ''}`;
+  const loginOptions = !register && !forgot ? '<div class="auth-options"><a href="/forgot-password">Forgot password?</a></div>' : '';
+  const emailField = googleSignup ? `<div class="field"><label for="auth-email">Verified Google email</label><input id="auth-email" value="${esc((googleOnboardingProfile === null || googleOnboardingProfile === void 0 ? void 0 : googleOnboardingProfile.email) || '')}" type="email" readonly><small>This address was verified by Google.</small></div>` : `<div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" placeholder="you@example.com" required autocomplete="${page === 'login' ? 'username' : 'email'}" maxlength="254"></div>`;
+  const authLinks = `${native ? `<div class="auth-alternate">${register || forgot ? `Already a member? <a href="/login${authDestination() === 'franchising' ? '?return=franchising' : ''}">Sign in</a>` : `${(_window$PORTAL_CONFIG5 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG5 !== void 0 && _window$PORTAL_CONFIG5.registration_enabled ? 'New around here?' : 'Registration is currently closed. Existing member?'} <a href="/${(_window$PORTAL_CONFIG6 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG6 !== void 0 && _window$PORTAL_CONFIG6.registration_enabled ? 'register' : 'login'}${authDestination() === 'franchising' ? '?return=franchising' : ''}">${(_window$PORTAL_CONFIG7 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG7 !== void 0 && _window$PORTAL_CONFIG7.registration_enabled ? 'Join the club' : 'Sign in'}</a>`}</div>` : ''}${page === 'login' ? `<footer class="auth-trust"><p>Locked out? Email <a href="mailto:official@momstouchph.com">official@momstouchph.com</a>.</p><div class="auth-trust-links"><a href="/privacy-policy">Privacy Notice</a><a href="/terms-and-conditions">Terms of Use</a><a href="https://momstouchph.com" target="_blank" rel="noopener noreferrer">Mom’s Touch Philippines website</a></div></footer>` : ''}`;
   const title = googleSignup ? 'Finish setting up.' : forgot ? 'A fresh start.' : register ? 'Make yourself at home.' : 'Welcome back.';
-  const description = googleSignup ? 'Complete your member details to create your account.' : forgot ? 'We’ll help you get back to your member space.' : register ? 'A little something good, made just for you.' : 'Your good things are right where you left them.';
+  const description = googleSignup ? 'Complete your member details to create your account.' : forgot ? 'We’ll help you get back to your member space.' : register ? 'A little something good, made just for you.' : 'Official member portal for Mom’s Touch Philippines members—manage your account, rewards, and member services.';
   const formKind = googleSignup ? 'google-register' : page;
   const registrationClosed = register && !googleSignup && !((_window$PORTAL_CONFIG8 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG8 !== void 0 && _window$PORTAL_CONFIG8.registration_enabled);
-  return `<div class="auth-page${page === 'login' ? ' auth-login' : ''}"><section class="auth-story"><a href="#/dashboard">${brand()}</a><div class="story-copy"><div class="eyebrow">YOUR EVERYDAY, A LITTLE BETTER</div><h1>Good things.<br>A personal touch.</h1><p>Your favorites, your wallet, and your next chapter. All in one warm, welcoming space.</p></div><div class="auth-food"><img src="/assets/burger.webp" alt="Crispy golden Mom’s Touch chicken burger"></div><div class="story-foot">Made with care. Shared with you.</div></section><section class="auth-form-wrap"><a class="auth-back" href="#/login">${I('back')}Back to sign in</a><div class="auth-content"><div class="eyebrow">MOM’S TOUCH MEMBERS CLUB</div><h2>${title}</h2><p>${description}</p>${registrationClosed ? '<div class="production-setup-note" role="status"><strong>Registration will open shortly.</strong><p>Please check back soon.</p></div>' : googleSignup ? '<p class="google-onboarding-note">Your Google account is verified. Add the details below to join the Members Club.</p>' : authEntryOptions(forgot)}<form id="auth-form" data-kind="${formKind}"><fieldset class="auth-fields" ${!native || registrationClosed ? 'disabled aria-label="This service is temporarily unavailable"' : ''}>${registrationFields}${emailField}${passwordFields}${loginOptions}<div class="form-message" role="status"></div><button class="btn btn-dark" type="submit">${googleSignup ? 'Create account' : forgot ? 'Send reset link' : register ? 'Create account' : 'Sign in'}${I('arrow')}</button></fieldset></form>${authLinks}<p class="auth-foot">By continuing, you agree to the portal’s <button data-action="terms" style="padding:0;text-decoration:underline;font-size:inherit">terms of use</button> and <button data-action="privacy" style="padding:0;text-decoration:underline;font-size:inherit">privacy policy</button>.</p></div></section>${showGoogleLogin ? '<aside class="google-login-card" aria-label="Google sign-in"><button class="google-login-button" type="button" data-action="google-login"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.05 11.05 0 0 1-4.8 7.24l7.73 6C44.38 38.12 46.98 31.9 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.15 1.45-4.9 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>Continue Via Google</button></aside>' : ''}</div>`;
+  return `<div class="auth-page${page === 'login' ? ' auth-login' : ''}"><section class="auth-story"><a href="https://momstouchph.com" target="_blank" rel="noopener noreferrer" aria-label="Mom’s Touch Philippines website">${brand()}</a><div class="story-copy"><div class="eyebrow">YOUR EVERYDAY, A LITTLE BETTER</div><h1>Good things.<br>A personal touch.</h1><p>Your favorites, your wallet, and your next chapter. All in one warm, welcoming space.</p></div><div class="auth-food"><img src="/assets/burger.webp" alt="Crispy golden Mom’s Touch chicken burger"></div><div class="story-foot">Made with care. Shared with you.</div></section><section class="auth-form-wrap"><a class="auth-back" href="/login">${I('back')}Back to sign in</a><div class="auth-content"><div class="eyebrow">MOM’S TOUCH MEMBERS CLUB</div><h2>${title}</h2><p>${description}</p>${registrationClosed ? '<div class="production-setup-note" role="status"><strong>Registration will open shortly.</strong><p>Please check back soon.</p></div>' : googleSignup ? '<p class="google-onboarding-note">Your Google account is verified. Add the details below to join the Members Club.</p>' : authEntryOptions(forgot)}<form id="auth-form" data-kind="${formKind}"><fieldset class="auth-fields" ${!native || registrationClosed ? 'disabled aria-label="This service is temporarily unavailable"' : ''}>${registrationFields}${emailField}${passwordFields}${loginOptions}<div class="form-message" role="status"></div><button class="btn btn-dark" type="submit">${googleSignup ? 'Create account' : forgot ? 'Send reset link' : register ? 'Create account' : 'Sign in'}${I('arrow')}</button></fieldset></form>${authLinks}<p class="auth-foot">By continuing, you agree to the portal’s <button data-action="terms" style="padding:0;text-decoration:underline;font-size:inherit">terms of use</button> and <button data-action="privacy" style="padding:0;text-decoration:underline;font-size:inherit">privacy policy</button>.</p></div></section>${showGoogleLogin ? '<aside class="google-login-card" aria-label="Google sign-in"><button class="google-login-button" type="button" data-action="google-login"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.05 11.05 0 0 1-4.8 7.24l7.73 6C44.38 38.12 46.98 31.9 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.15 1.45-4.9 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>Continue Via Google</button></aside>' : ''}</div>`;
 }
 function showGoogleLoginPrompt(page) {
   clearTimeout(googleLoginPromptTimer);
-  const hashParams = new URLSearchParams(location.hash.split('?')[1] || ''),
-    searchParams = new URLSearchParams(location.search),
-    hasReferral = Boolean((hashParams.get('ref') || searchParams.get('special_ref') || searchParams.get('ref') || '').trim());
+  const searchParams = new URLSearchParams(location.search),
+    hasReferral = Boolean((searchParams.get('special_ref') || searchParams.get('ref') || '').trim());
   if (page !== 'login' && !(page === 'register' && hasReferral)) return;
   const prompt = $('#app .google-login-card');
   if (!prompt) return;
@@ -915,26 +934,28 @@ function showGoogleLoginPrompt(page) {
 function render() {
   let p = route();
   const auth = ['login', 'register', 'forgot', 'google-onboarding'];
-  if (!location.hash) {
-    history.replaceState(null, '', '#/login');
-    p = 'login';
+  if (location.pathname === '/') {
+    const params = new URLSearchParams(location.search),
+      path = params.has('ref') || params.has('special_ref') ? '/register' : '/login';
+    history.replaceState(null, '', path + location.search);
+    p = route();
   }
   if (!state.user && !auth.includes(p)) {
-    history.replaceState(null, '', '#/login');
+    history.replaceState(null, '', '/login');
     p = 'login';
   } else if (isPortalAdmin() && !auth.includes(p) && p !== 'admin') {
-    history.replaceState(null, '', '#/admin');
+    history.replaceState(null, '', '/admin');
     p = 'admin';
   } else if (!isPortalAdmin() && p === 'admin') {
-    history.replaceState(null, '', state.user ? '#/dashboard' : '#/login');
+    history.replaceState(null, '', state.user ? '/dashboard' : '/login');
     p = state.user ? 'dashboard' : 'login';
   }
   if (p === 'google-onboarding' && state.user) {
-    history.replaceState(null, '', '#/dashboard');
+    history.replaceState(null, '', '/dashboard');
     p = 'dashboard';
   }
   if (p === 'google-onboarding' && !googleOnboardingProfile) {
-    history.replaceState(null, '', '#/login?google_error=expired');
+    history.replaceState(null, '', '/login?google_error=expired');
     p = 'login';
   }
   document.title = `${{
@@ -975,9 +996,9 @@ function render() {
     linked_account: 'This email is already linked to a different Google account.',
     expired: 'Your Google sign-up session expired. Please start again.'
   };
-  const googleError = new URLSearchParams(location.hash.split('?')[1] || '').get('google_error');
+  const googleError = new URLSearchParams(location.search).get('google_error');
   if (googleError) {
-    history.replaceState(null, '', '#/login');
+    history.replaceState(null, '', '/login');
     toast(googleErrors[googleError] || 'Google sign-in could not be completed. Please try again.');
   }
   if (googleOnboardingError) {
@@ -1046,7 +1067,7 @@ function maybeShowDailyPromotionPopup(user = state.user) {
     } catch (error) {
       console.warn('Daily promotional popup status could not be saved.', error);
     }
-    openModal('<h2 id="dialog-title" class="daily-promo-title">Discover the Mom’s Touch menu</h2><a class="daily-promo-link" href="#/events?highlight=menu-preview" aria-label="Find the Mom’s Touch menu preview in Events and Promotions"><img class="daily-promo-image" src="/assets/Mom%27s%20Touch%20promotional%20popup%20card.png" alt="" fetchpriority="high"></a>', false, 'daily-promo-modal');
+    openModal('<h2 id="dialog-title" class="daily-promo-title">Discover the Mom’s Touch menu</h2><a class="daily-promo-link" href="/events?highlight=menu-preview" aria-label="Find the Mom’s Touch menu preview in Events and Promotions"><img class="daily-promo-image" src="/assets/Mom%27s%20Touch%20promotional%20popup%20card.png" alt="" fetchpriority="high"></a>', false, 'daily-promo-modal');
     $('.modal-overlay').classList.add('daily-promo-overlay');
   };
   window.setTimeout(show, 700);
@@ -1157,7 +1178,7 @@ function amountModal(type, planId = 'select') {
   const deposit = type === 'deposit';
   const payoutOptions = (state.withdrawal_accounts || []).map(account => `<option value="${esc(account.id)}">${account.type === 'e_wallet' ? 'E-wallet' : 'Bank'} · ${esc(account.provider)} · ${esc(account.account_holder)} · ••••${esc(account.last_four)}</option>`).join('');
   const amountChoices = deposit ? `<div class="amount-presets deposit-plan-presets" role="group" aria-label="Choose a deposit plan">${depositPlanRanges.map(plan => `<button type="button" data-action="deposit-plan" data-id="${plan.id}" aria-pressed="false">${plan.label}</button>`).join('')}</div><input type="hidden" name="deposit_plan"><p id="deposit-plan-range" class="deposit-plan-range" role="status" aria-live="polite">Choose a plan to see its allowed amount range.</p>` : `<div class="amount-presets">${[1000, 5000, 10000].map(a => `<button type="button" data-action="preset" data-id="${a}">${short(a * 100)}</button>`).join('')}</div>`;
-  openModal(`<h2 id="dialog-title">${deposit ? 'Request a deposit.' : 'Request a withdrawal.'}</h2><p>${deposit ? 'Choose Select, Prime, or Signature to see the allowed amount range, then select a payment option to view its QR code.' : 'Choose a saved payout account. The selected details will be included with this request for admin review.'}</p><form id="money-form" data-type="${type}" data-request-id="${requestId()}">${deposit ? '' : `<div class="field"><label for="withdrawal-account-choice">Send withdrawal to</label><select id="withdrawal-account-choice" name="withdrawal_account_id" required>${payoutOptions}</select><a class="btn-link" href="#/account">Manage saved accounts</a></div>`}<div class="field"><label for="money-amount">Amount in Philippine Pesos</label><input id="money-amount" name="amount" type="text" inputmode="decimal" ${deposit ? 'disabled' : ''} placeholder="${deposit ? 'Select a plan first' : '0.00'}" required maxlength="${deposit ? '22' : '12'}" autocomplete="off"></div>${amountChoices}${deposit ? '' : `<div class="detail-row" style="margin-bottom:20px"><span>Available balance</span><strong>${cash(state.wallet.balance)}</strong></div>`}<div class="field"><label for="wallet-request-note">Reference or note (optional)</label><input id="wallet-request-note" name="note" maxlength="500" placeholder="A short note for the reviewing admin"></div><div class="form-message" role="status"></div><button class="btn btn-primary" type="submit">${deposit ? 'Continue to payment selection' : 'Submit withdrawal request'}${I('arrow')}</button><p class="fineprint">For deposits, complete payment using the selected payment QR and keep your receipt. The deposit remains pending until an admin verifies it. Withdrawals remain pending for admin review.</p></form>`);
+  openModal(`<h2 id="dialog-title">${deposit ? 'Request a deposit.' : 'Request a withdrawal.'}</h2><p>${deposit ? 'Choose Select, Prime, or Signature to see the allowed amount range, then select a payment option to view its QR code.' : 'Choose a saved payout account. The selected details will be included with this request for admin review.'}</p><form id="money-form" data-type="${type}" data-request-id="${requestId()}">${deposit ? '' : `<div class="field"><label for="withdrawal-account-choice">Send withdrawal to</label><select id="withdrawal-account-choice" name="withdrawal_account_id" required>${payoutOptions}</select><a class="btn-link" href="/account">Manage saved accounts</a></div>`}<div class="field"><label for="money-amount">Amount in Philippine Pesos</label><input id="money-amount" name="amount" type="text" inputmode="decimal" ${deposit ? 'disabled' : ''} placeholder="${deposit ? 'Select a plan first' : '0.00'}" required maxlength="${deposit ? '22' : '12'}" autocomplete="off"></div>${amountChoices}${deposit ? '' : `<div class="detail-row" style="margin-bottom:20px"><span>Available balance</span><strong>${cash(state.wallet.balance)}</strong></div>`}<div class="field"><label for="wallet-request-note">Reference or note (optional)</label><input id="wallet-request-note" name="note" maxlength="500" placeholder="A short note for the reviewing admin"></div><div class="form-message" role="status"></div><button class="btn btn-primary" type="submit">${deposit ? 'Continue to payment selection' : 'Submit withdrawal request'}${I('arrow')}</button><p class="fineprint">For deposits, complete payment using the selected payment QR and keep your receipt. The deposit remains pending until an admin verifies it. Withdrawals remain pending for admin review.</p></form>`);
 }
 function openDepositBankModal(data) {
   pendingDeposit = {
@@ -1331,9 +1352,8 @@ document.addEventListener('click', async e => {
       toast('Google sign-in is not configured yet.');
       return;
     }
-    const hashParams = new URLSearchParams(location.hash.split('?')[1] || ''),
-      searchParams = new URLSearchParams(location.search),
-      referralCode = (hashParams.get('ref') || searchParams.get('special_ref') || searchParams.get('ref') || '').trim();
+    const searchParams = new URLSearchParams(location.search),
+      referralCode = (searchParams.get('special_ref') || searchParams.get('ref') || '').trim();
     location.assign('/auth/google/redirect' + (referralCode ? '?ref=' + encodeURIComponent(referralCode) : ''));
     return;
   }
@@ -1562,6 +1582,7 @@ document.addEventListener('click', async e => {
     const inp = $('#auth-password');
     inp.type = inp.type === 'password' ? 'text' : 'password';
     el.setAttribute('aria-label', inp.type === 'password' ? 'Show password' : 'Hide password');
+    el.setAttribute('aria-pressed', String(inp.type === 'text'));
     return;
   }
   if (action === 'logout') {
@@ -1779,21 +1800,11 @@ async function loadGoogleOnboarding() {
   } catch (error) {
     googleOnboardingProfile = null;
     googleOnboardingError = error.message;
-    history.replaceState(null, '', '#/login');
+    history.replaceState(null, '', '/login');
   }
 }
-window.addEventListener('hashchange', async () => {
-  pendingDeposit = null;
-  showPortalLoader(portalLoaderDuration(route()));
-  closeModal();
-  await loadGoogleOnboarding();
-  render();
-  window.scrollTo({
-    top: 0
-  });
-});
+window.addEventListener('popstate', handleRouteChange);
 function preloadSplashLogin() {
-  if (!location.hash) history.replaceState(null, '', '#/login');
   if (route() !== 'login') return false;
   document.body.classList.add('splash-login-preloaded');
   $('#app').innerHTML = authPage('login');
@@ -1851,6 +1862,33 @@ function startPresenceHeartbeat() {
   });
   sendPresenceHeartbeat();
 }
-if ((_window$PORTAL_CONFIG11 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG11 !== void 0 && _window$PORTAL_CONFIG11.visitor_verification_required) window.addEventListener('portal:visitor-verified', init, {
-  once: true
-});else init();
+function normalizePortalLocation() {
+  if (location.hash.startsWith('#/')) {
+    const legacyUrl = new URL(location.hash.slice(1), location.origin);
+    const path = legacyUrl.pathname === '/forgot' ? '/forgot-password' : legacyUrl.pathname;
+    const params = new URLSearchParams(location.search);
+    for (const [key, value] of legacyUrl.searchParams) params.set(key, value);
+    const query = params.toString();
+    history.replaceState(null, '', path + (query ? '?' + query : ''));
+  }
+  if (location.pathname === '/') {
+    const params = new URLSearchParams(location.search);
+    const path = params.has('ref') || params.has('special_ref') ? '/register' : '/login';
+    history.replaceState(null, '', path + location.search);
+  }
+}
+function handleSpaNavigation(event) {
+  const link = event.target.closest('a[href]');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('download') || link.target && link.target !== '_self') return;
+  let target = new URL(link.href, location.href);
+  if (target.origin !== location.origin) return;
+  if (target.hash && !target.hash.startsWith('#/')) return;
+  if (target.hash.startsWith('#/')) target = new URL(target.hash.slice(1), location.origin);
+  if (!isPortalPath(target.pathname)) return;
+  event.preventDefault();
+  const destination = target.pathname + target.search;
+  if (destination !== location.pathname + location.search) navigateTo(destination);
+}
+document.addEventListener('click', handleSpaNavigation);
+normalizePortalLocation();
+init();

@@ -125,7 +125,7 @@ class AuthController extends Controller
         app(MemberSignInRecorder::class)->record($request, $user);
         app(WebPushNotificationService::class)->notifyAdmins(
             'A new member has created an account. Open the member directory to view the account.',
-            '/#/admin?tab=members',
+            '/admin?tab=members',
             'New user registered'
         );
 
@@ -160,6 +160,6 @@ class AuthController extends Controller
         if ($status !== Password::PASSWORD_RESET) {
             return back()->withErrors(['email' => __($status)]);
         }
-        return redirect('/#/login')->with('status', __($status));
+        return redirect('/login')->with('status', __($status));
     }
 }

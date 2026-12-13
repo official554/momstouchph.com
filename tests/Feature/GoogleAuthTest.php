@@ -103,7 +103,7 @@ PEM;
             'google_oauth_nonce' => 'oauth-nonce',
             'google_oauth_verifier' => 'oauth-code-verifier',
         ])->get('/auth/google/callback?state=oauth-state&code=authorization-code')
-            ->assertRedirect('/#/dashboard');
+            ->assertRedirect('/dashboard');
 
         $this->assertAuthenticatedAs($member);
         $this->assertDatabaseHas('users', [
@@ -170,12 +170,12 @@ PEM;
             'google_oauth_nonce' => 'oauth-nonce',
             'google_oauth_verifier' => 'oauth-code-verifier',
         ])->get('/auth/google/callback?state=oauth-state&code=authorization-code')
-            ->assertRedirect('/#/login?google_error=invalid_identity');
+            ->assertRedirect('/login?google_error=invalid_identity');
         $this->assertGuest();
 
         $this->withSession(['google_oauth_state' => 'expected-state'])
             ->get('/auth/google/callback?state=wrong-state&code=authorization-code')
-            ->assertRedirect('/#/login?google_error=invalid_state');
+            ->assertRedirect('/login?google_error=invalid_state');
         $this->assertDatabaseCount('users', 0);
     }
 

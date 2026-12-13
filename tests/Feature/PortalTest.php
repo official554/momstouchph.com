@@ -78,13 +78,25 @@ class PortalTest extends TestCase
             ->assertSee($assetManifest['investment-plans.js'], false)
             ->assertSee($assetManifest['app.js'], false)
             ->assertSee('PORTAL_CONFIG')
+            ->assertSee('<title>Mom&#039;s Touch Philippines — Member Portal</title>', false)
+            ->assertSee('name="description" content="Sign in to the official Mom&#039;s Touch Philippines Member Portal to manage your account, rewards, and member services."', false)
             ->assertSee('property="og:title"', false)
-            ->assertSee('property="og:image"', false)
-            ->assertSee('/assets/social-preview.jpg', false)
+            ->assertSee('property="og:title" content="Mom&#039;s Touch Philippines — Member Portal"', false)
+            ->assertSee('property="og:description" content="Access your Mom&#039;s Touch Philippines member account."', false)
+            ->assertSee('property="og:image" content="'.url('/og-cover.jpg').'"', false)
+            ->assertSee('property="og:url" content="'.url('/login').'"', false)
             ->assertSee('name="twitter:card"', false);
         $this->getJson('/portal/state')->assertOk()->assertJsonPath('user', null)->assertJsonPath('wallet.balance', 0)
             ->assertJsonPath('plan_slots.select', 58)->assertJsonPath('plan_slots.prime', 182)
             ->assertJsonPath('plan_slots.signature', 269)->assertJsonCount(0, 'certificates');
+    }
+    public function test_portal_routes_load_directly_at_clean_paths(): void
+    {
+        foreach (['/login', '/register', '/forgot-password', '/dashboard', '/wallet', '/admin'] as $path) {
+            $this->get($path)
+                ->assertOk()
+                ->assertSee('<div id="app"></div>', false);
+        }
     }
     public function test_member_state_lists_only_their_certificates_with_view_and_download_links(): void
     {

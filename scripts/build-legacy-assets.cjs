@@ -24,8 +24,6 @@ const staticAssets = [
     'fonts.css',
     'install-popup.css',
     'style.css',
-    'visitor-verification.css',
-    'visitor-verification.js',
 ];
 
 fs.mkdirSync(outputDirectory, { recursive: true });
