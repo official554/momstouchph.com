@@ -314,6 +314,7 @@ const depositBankLogos = {
 };
 const nav = [['dashboard', 'grid', 'Overview'], ['wallet', 'wallet', 'My wallet'], ['investments', 'trend', 'Investments'], ['events', 'events', 'Events & Promotions'], ['franchising', 'store', 'Franchising'], ['menu', 'burger', 'Our menu'], ['account', 'user', 'My account']];
 const appRoutes = [...nav.map(n => n[0]), 'login', 'register', 'forgot-password', 'google-onboarding', 'admin'];
+let navSeq = 0;
 function route() {
   const p = location.pathname.split('/').filter(Boolean).pop() || 'login';
   return p === 'forgot-password' ? 'forgot' : appRoutes.includes(p) ? p : 'login';
@@ -330,15 +331,57 @@ function navigateTo(href, replace = false) {
   handleRouteChange();
   return true;
 }
+function transitionView(container, renderNextView) {
+  const token = ++navSeq;
+  if (!container) {
+    renderNextView();
+    window.scrollTo({
+      top: 0
+    });
+    return;
+  }
+  container.classList.add('app-view');
+  container.classList.remove('is-leaving', 'is-entering');
+  const reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (typeof document.startViewTransition === 'function' && !reducedMotion) {
+    document.startViewTransition(() => {
+      if (token !== navSeq) return;
+      renderNextView();
+      window.scrollTo({
+        top: 0
+      });
+    });
+    return;
+  }
+  if (reducedMotion) {
+    renderNextView();
+    window.scrollTo({
+      top: 0
+    });
+    return;
+  }
+  container.classList.add('is-leaving');
+  window.setTimeout(() => {
+    if (token !== navSeq) return;
+    renderNextView();
+    window.scrollTo({
+      top: 0
+    });
+    container.classList.remove('is-leaving');
+    container.classList.add('is-entering');
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      if (token !== navSeq) return;
+      container.classList.remove('is-entering');
+    }));
+  }, 120);
+}
 async function handleRouteChange() {
+  const token = ++navSeq;
   pendingDeposit = null;
-  showPortalLoader(portalLoaderDuration(route()));
   closeModal();
-  await loadGoogleOnboarding();
-  render();
-  window.scrollTo({
-    top: 0
-  });
+  await loadGoogleOnboarding(token);
+  if (token !== navSeq) return;
+  transitionView($('#app'), render);
 }
 function showPortalLoader(minimumMs = 0) {
   const loader = $('#portal-loader');
@@ -502,15 +545,11 @@ function hidePortalLoader(page = route()) {
     portalLoaderStartedAt = null;
   }, 500);
 }
-function portalLoaderDuration(page) {
-  return ['investments', 'wallet', 'events', 'franchising'].includes(page) ? 3000 : 0;
-}
 function go(p) {
   if (p === 'korea-raffle') {
     location.assign('/moms-touch-korea-raffle');
     return;
   }
-  showPortalLoader(portalLoaderDuration(p));
   if (route() === p) {
     render();
   } else navigateTo('/' + p);
@@ -1808,11 +1847,14 @@ document.addEventListener('keydown', e => {
     }
   }
 });
-async function loadGoogleOnboarding() {
+async function loadGoogleOnboarding(navigationToken) {
   if (route() !== 'google-onboarding' || state.user) return;
   try {
-    googleOnboardingProfile = await api('google-onboarding');
+    const profile = await api('google-onboarding');
+    if (navigationToken !== undefined && navigationToken !== navSeq) return;
+    googleOnboardingProfile = profile;
   } catch (error) {
+    if (navigationToken !== undefined && navigationToken !== navSeq) return;
     googleOnboardingProfile = null;
     googleOnboardingError = error.message;
     history.replaceState(null, '', '/login');
@@ -1828,6 +1870,7 @@ function preloadSplashLogin() {
 }
 async function init() {
   var _window$MomsTouchInst3;
+  const initialNavigationToken = navSeq;
   showPortalLoader(2000);
   splashLoginPending = preloadSplashLogin();
   if (native) {
@@ -1848,8 +1891,12 @@ async function init() {
       console.warn('Home Screen status could not be recorded.', error);
     }
   }
-  await loadGoogleOnboarding();
+  await loadGoogleOnboarding(initialNavigationToken);
   splashPortalReady = true;
+  if (initialNavigationToken !== navSeq) {
+    handleRouteChange();
+    return;
+  }
   render();
   if (state.user && !state.user.is_admin) (_window$MomsTouchInst3 = window.MomsTouchInstall) === null || _window$MomsTouchInst3 === void 0 || _window$MomsTouchInst3.showForUser(state.user.id);
   if (state.user && !state.user.is_admin) window.setTimeout(() => maybeShowDailyPromotionPopup(), 700);

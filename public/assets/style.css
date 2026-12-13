@@ -1043,3 +1043,7 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
  .modal-overlay{animation-duration:.01ms}
  .btn.is-loading .btn__spinner{animation:none}
 }
+.app-view{opacity:1;transform:translateY(0);transition:opacity 200ms var(--ease-out-expo),transform 200ms var(--ease-out-expo)}
+.app-view.is-leaving{opacity:0;transform:translateY(-4px);transition:opacity 120ms var(--ease-in-quick),transform 120ms var(--ease-in-quick)}
+.app-view.is-entering{opacity:0;transform:translateY(6px);transition:none}
+@media(prefers-reduced-motion:reduce){.app-view{transition:none}}

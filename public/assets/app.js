@@ -31,10 +31,46 @@ const depositQrImages={landbank:'/LANDBANK.png',bpi:'/bpi.png',security_bank:'/S
 const depositBankLogos={landbank:'/assets/landbank-logo.svg?v=20261125-bank-logos',bpi:'/assets/bpi-logo.svg?v=20261125-bank-logos',security_bank:'/assets/security-bank-logo.svg?v=20261125-bank-logos',palawan_pay:'/assets/Palawan%20Pay.svg?v=20261127-palawan-pay'};
 const nav=[['dashboard','grid','Overview'],['wallet','wallet','My wallet'],['investments','trend','Investments'],['events','events','Events & Promotions'],['franchising','store','Franchising'],['menu','burger','Our menu'],['account','user','My account']];
 const appRoutes=[...nav.map(n=>n[0]),'login','register','forgot-password','google-onboarding','admin'];
+let navSeq=0;
 function route(){const p=location.pathname.split('/').filter(Boolean).pop()||'login';return p==='forgot-password'?'forgot':appRoutes.includes(p)?p:'login';}
 function isPortalPath(pathname){const normalized=pathname.replace(/\/+$/,'');return (pathname==='/'&&normalized==='')||(normalized.split('/').filter(Boolean).length===1&&appRoutes.includes(normalized.slice(1)));}
 function navigateTo(href,replace=false){const target=new URL(href,location.href);if(target.origin!==location.origin||!isPortalPath(target.pathname))return false;const destination=target.pathname+target.search;history[replace?'replaceState':'pushState'](null,'',destination);handleRouteChange();return true;}
-async function handleRouteChange(){pendingDeposit=null;showPortalLoader(portalLoaderDuration(route()));closeModal();await loadGoogleOnboarding();render();window.scrollTo({top:0});}
+function transitionView(container,renderNextView){
+ const token=++navSeq;
+ if(!container){renderNextView();window.scrollTo({top:0});return;}
+ container.classList.add('app-view');
+ container.classList.remove('is-leaving','is-entering');
+ const reducedMotion=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(typeof document.startViewTransition==='function'&&!reducedMotion){
+  document.startViewTransition(()=>{
+   if(token!==navSeq)return;
+   renderNextView();
+   window.scrollTo({top:0});
+  });
+  return;
+ }
+ if(reducedMotion){renderNextView();window.scrollTo({top:0});return;}
+ container.classList.add('is-leaving');
+ window.setTimeout(()=>{
+  if(token!==navSeq)return;
+  renderNextView();
+  window.scrollTo({top:0});
+  container.classList.remove('is-leaving');
+  container.classList.add('is-entering');
+  window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>{
+   if(token!==navSeq)return;
+   container.classList.remove('is-entering');
+  }));
+ },120);
+}
+async function handleRouteChange(){
+ const token=++navSeq;
+ pendingDeposit=null;
+ closeModal();
+ await loadGoogleOnboarding(token);
+ if(token!==navSeq)return;
+ transitionView($('#app'),render);
+}
 function showPortalLoader(minimumMs=0){
  const loader=$('#portal-loader');if(!loader)return;
  if(loader.hidden||loader.classList.contains('is-hiding')||portalLoaderStartedAt===null)portalLoaderStartedAt=performance.now();
@@ -113,8 +149,7 @@ function hidePortalLoader(page=route()){
  if(remaining>0){clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>hidePortalLoader(page),remaining);return;}
  portalLoaderMinimumMs=0;clearTimeout(portalLoaderVideoWatchdog);portalLoaderVideoWatchdog=null;loader.classList.add('is-hiding');loader.setAttribute('aria-hidden','true');clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>{loader.hidden=true;loader.querySelectorAll('video').forEach(video=>video.pause());document.documentElement.classList.remove('portal-splash-active');document.body.classList.remove('portal-splash-active');portalLoaderStartedAt=null;},500);
 }
-function portalLoaderDuration(page){return ['investments','wallet','events','franchising'].includes(page)?3000:0;}
-function go(p){if(p==='korea-raffle'){location.assign('/moms-touch-korea-raffle');return;}showPortalLoader(portalLoaderDuration(p));if(route()===p){render();}else navigateTo('/'+p);}
+function go(p){if(p==='korea-raffle'){location.assign('/moms-touch-korea-raffle');return;}if(route()===p){render();}else navigateTo('/'+p);}
 function signed(){if(state.user)return true;go('login');toast('Sign in to manage your account.');return false;}
 async function refreshCsrfToken(){const response=await fetch('/portal/state',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});const data=await response.json().catch(()=>({}));if(!response.ok||typeof data.csrf!=='string'||!data.csrf)throw new Error(data.message||'Your session could not be refreshed. Please reload and try again.');window.PORTAL_CONFIG.csrf=data.csrf;}
 async function api(path,method='GET',body,extraHeaders={}){if(!native)throw new Error('Sign-in is temporarily unavailable. Please check back soon.');const multipart=body instanceof FormData;const request=()=>fetch('/portal/'+path,{method,credentials:'same-origin',headers:{'Accept':'application/json',...(multipart?{}:{'Content-Type':'application/json'}),'X-CSRF-TOKEN':window.PORTAL_CONFIG?.csrf||'',...extraHeaders},...(body?{body:multipart?body:JSON.stringify(body)}:{})});let r=await request();if(r.status===419&&method!=='GET'){await refreshCsrfToken();r=await request();}const data=await r.json().catch(()=>({message:'Unable to reach the portal. Please try again.'}));if(data.csrf)window.PORTAL_CONFIG.csrf=data.csrf;if(!r.ok){if(r.status===401&&state.user){state.user=null;clearAdminCache();closeModal();go('login');toast('Your session ended. Please sign in again.');}throw new Error(r.status===419?'Your session expired or could not be verified. Please refresh the page and try again.':Object.values(data.errors||{}).flat()[0]||data.message||'Please try again.');}return data;}
@@ -613,7 +648,7 @@ if(form.id==='auth-form'){
 }
 }catch(err){errorIn(form,err.message);}finally{isLoading=false;if(submit.isConnected)setButtonLoading(submit,false);}});
 document.addEventListener('keydown',e=>{if(!currentModal)return;if(e.key==='Escape'){if(isLoading&&pendingDeposit?.bank)return;pendingDeposit=null;closeModal();return;}if(e.key==='Tab'){const elements=[...$('.modal').querySelectorAll('button,a,input,select,textarea,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length&&!x.closest('[hidden]'));const first=elements[0],last=elements[elements.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('.modal'))){e.preventDefault();last?.focus();}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===$('.modal'))){e.preventDefault();first?.focus();}}});
-async function loadGoogleOnboarding(){if(route()!=='google-onboarding'||state.user)return;try{googleOnboardingProfile=await api('google-onboarding');}catch(error){googleOnboardingProfile=null;googleOnboardingError=error.message;history.replaceState(null,'','/login');}}
+async function loadGoogleOnboarding(navigationToken){if(route()!=='google-onboarding'||state.user)return;try{const profile=await api('google-onboarding');if(navigationToken!==undefined&&navigationToken!==navSeq)return;googleOnboardingProfile=profile;}catch(error){if(navigationToken!==undefined&&navigationToken!==navSeq)return;googleOnboardingProfile=null;googleOnboardingError=error.message;history.replaceState(null,'','/login');}}
 window.addEventListener('popstate',handleRouteChange);
 function preloadSplashLogin(){
  if(route()!=='login')return false;
@@ -623,14 +658,16 @@ function preloadSplashLogin(){
  return true;
 }
 async function init(){
+ const initialNavigationToken=navSeq;
  showPortalLoader(2000);
  splashLoginPending=preloadSplashLogin();
  if(native){try{state=await api('state');if(state.user)startPresenceHeartbeat();}catch{state=seed();serverError=true;}}
  if(native&&state.user&&!state.user.is_admin&&!state.user.is_dummy&&isStandaloneMode()&&!state.user.home_screen_added){
   try{await api('home-screen/mark-added','POST',{}, {'X-Home-Screen-Standalone':'true'});}catch(error){console.warn('Home Screen status could not be recorded.',error);}
  }
- await loadGoogleOnboarding();
+ await loadGoogleOnboarding(initialNavigationToken);
  splashPortalReady=true;
+ if(initialNavigationToken!==navSeq){handleRouteChange();return;}
  render();
  if(state.user&&!state.user.is_admin)window.MomsTouchInstall?.showForUser(state.user.id);
  if(state.user&&!state.user.is_admin)window.setTimeout(()=>maybeShowDailyPromotionPopup(),700);
