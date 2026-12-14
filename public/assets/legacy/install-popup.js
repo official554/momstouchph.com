@@ -9,6 +9,7 @@
   let lastFocused;
   let previousOverflow = '';
   let previousAppInert = false;
+  let previousBottomNavInert = false;
   let activeUserId;
   function mount() {
     if (backdrop) return;
@@ -68,15 +69,18 @@
     document.getElementById('mtAndroidPanel').hidden = ios;
   }
   function open(userId) {
-    var _app$inert;
+    var _app$inert, _bottomNav$inert;
     mount();
     if (backdrop.classList.contains('is-open')) return;
     lastFocused = document.activeElement;
     activeUserId = userId;
     previousOverflow = document.body.style.overflow;
     const app = document.getElementById('app');
+    const bottomNav = document.querySelector('.bottom-nav');
     previousAppInert = (_app$inert = app === null || app === void 0 ? void 0 : app.inert) !== null && _app$inert !== void 0 ? _app$inert : false;
+    previousBottomNavInert = (_bottomNav$inert = bottomNav === null || bottomNav === void 0 ? void 0 : bottomNav.inert) !== null && _bottomNav$inert !== void 0 ? _bottomNav$inert : false;
     if (app) app.inert = true;
+    if (bottomNav) bottomNav.inert = true;
     backdrop.inert = false;
     backdrop.setAttribute('aria-hidden', 'false');
     backdrop.classList.add('is-open');
@@ -98,7 +102,9 @@
     backdrop.inert = true;
     document.body.style.overflow = previousOverflow;
     const app = document.getElementById('app');
+    const bottomNav = document.querySelector('.bottom-nav');
     if (app) app.inert = previousAppInert;
+    if (bottomNav) bottomNav.inert = previousBottomNavInert;
     if (lastFocused !== null && lastFocused !== void 0 && lastFocused.isConnected) lastFocused.focus();
     activeUserId = null;
   }

@@ -9,6 +9,7 @@
   let lastFocused;
   let previousOverflow = '';
   let previousAppInert = false;
+  let previousBottomNavInert = false;
   let activeUserId;
 
   function mount() {
@@ -80,8 +81,11 @@
     activeUserId = userId;
     previousOverflow = document.body.style.overflow;
     const app = document.getElementById('app');
+    const bottomNav = document.querySelector('.bottom-nav');
     previousAppInert = app?.inert ?? false;
+    previousBottomNavInert = bottomNav?.inert ?? false;
     if (app) app.inert = true;
+    if (bottomNav) bottomNav.inert = true;
     backdrop.inert = false;
     backdrop.setAttribute('aria-hidden', 'false');
     backdrop.classList.add('is-open');
@@ -105,7 +109,9 @@
     backdrop.inert = true;
     document.body.style.overflow = previousOverflow;
     const app = document.getElementById('app');
+    const bottomNav = document.querySelector('.bottom-nav');
     if (app) app.inert = previousAppInert;
+    if (bottomNav) bottomNav.inert = previousBottomNavInert;
     if (lastFocused?.isConnected) lastFocused.focus();
     activeUserId = null;
   }

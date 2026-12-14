@@ -10,6 +10,7 @@
   let lastFocus;
   let previousOverflow = '';
   let previousAppInert = false;
+  let previousBottomNavInert = false;
   let onHelp = null;
   let shareFeedbackTimer = null;
   function mount() {
@@ -73,7 +74,7 @@
     }).format(date)} PHT`;
   }
   function show(data) {
-    var _app$inert;
+    var _app$inert, _bottomNav$inert;
     const amount = Number(data === null || data === void 0 ? void 0 : data.amount);
     if (!data || !Number.isFinite(amount) || amount <= 0 || !data.userName || !data.referenceNumber || !data.createdAt) {
       console.error('Receipt needs backend-saved amount, userName, referenceNumber and createdAt.');
@@ -123,8 +124,11 @@
     lastFocus = document.activeElement;
     previousOverflow = document.body.style.overflow;
     const app = document.getElementById('app');
+    const bottomNav = document.querySelector('.bottom-nav');
     previousAppInert = (_app$inert = app === null || app === void 0 ? void 0 : app.inert) !== null && _app$inert !== void 0 ? _app$inert : false;
+    previousBottomNavInert = (_bottomNav$inert = bottomNav === null || bottomNav === void 0 ? void 0 : bottomNav.inert) !== null && _bottomNav$inert !== void 0 ? _bottomNav$inert : false;
     if (app) app.inert = true;
+    if (bottomNav) bottomNav.inert = true;
     overlay.setAttribute('aria-hidden', 'false');
     overlay.classList.add('is-open');
     document.body.style.overflow = 'hidden';
@@ -137,7 +141,9 @@
     overlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = previousOverflow;
     const app = document.getElementById('app');
+    const bottomNav = document.querySelector('.bottom-nav');
     if (app) app.inert = previousAppInert;
+    if (bottomNav) bottomNav.inert = previousBottomNavInert;
     if (lastFocus !== null && lastFocus !== void 0 && lastFocus.isConnected) lastFocus.focus();
   }
   function roundedRect(context, x, y, width, height, radius) {

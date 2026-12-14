@@ -10,6 +10,7 @@
   let lastFocus;
   let previousOverflow = '';
   let previousAppInert = false;
+  let previousBottomNavInert = false;
   let onHelp = null;
   let shareFeedbackTimer = null;
 
@@ -136,8 +137,11 @@
     lastFocus = document.activeElement;
     previousOverflow = document.body.style.overflow;
     const app = document.getElementById('app');
+    const bottomNav = document.querySelector('.bottom-nav');
     previousAppInert = app?.inert ?? false;
+    previousBottomNavInert = bottomNav?.inert ?? false;
     if (app) app.inert = true;
+    if (bottomNav) bottomNav.inert = true;
     overlay.setAttribute('aria-hidden', 'false');
     overlay.classList.add('is-open');
     document.body.style.overflow = 'hidden';
@@ -151,7 +155,9 @@
     overlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = previousOverflow;
     const app = document.getElementById('app');
+    const bottomNav = document.querySelector('.bottom-nav');
     if (app) app.inert = previousAppInert;
+    if (bottomNav) bottomNav.inert = previousBottomNavInert;
     if (lastFocus?.isConnected) lastFocus.focus();
   }
 

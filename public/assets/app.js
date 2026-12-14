@@ -157,6 +157,12 @@ function brand(cls='brand'){return `<img class="${cls}" src="/assets/brand.webp"
 function shell(body,page){
  const user=state.user,polishedPage=['wallet','investments','events','franchising','account'].includes(page);
  return `<aside class="sidebar"><a class="brand-link" href="/dashboard" aria-label="Mom’s Touch overview">${brand()}</a><p class="brand-sub">YOUR MEMBER SPACE</p><p class="nav-label">THE EVERYDAY GOOD</p><nav class="side-nav" aria-label="Main navigation">${nav.map(([id,icon,label])=>`<a href="/${id}" class="${page===id?'active':''}" ${page===id?'aria-current="page"':''}>${I(icon)}<span>${label}</span>${id==='events'?`<span class="nav-count">${events.filter(e=>e.status==='ongoing').length}</span>`:''}</a>`).join('')}</nav><div class="side-bottom"><div class="care-card"><div class="care-icon">${I('heart')}</div><h4>A little help, with care.</h4><p>We’re here to make your member experience feel easy.</p><button data-action="help">Visit help center ${I('arrow')}</button></div><div class="side-foot">${I('shield')}<span>Made with care. Always.</span></div></div></aside><div class="main-wrap"><header class="topbar"><a class="mobile-brand" href="/dashboard" style="display:none">${brand('mobile-brand')}</a><div class="breadcrumb"><span>Member portal</span>${I('chevron')}<span>${nav.find(n=>n[0]===page)?.[2]||'Overview'}</span></div><div class="top-actions"><span class="language">${I('globe')} English</span><button class="icon-btn search-btn" data-action="search" aria-label="Search portal">${I('search')}</button><button class="icon-btn" data-action="notifications" aria-label="View notifications"><img class="notification-burger-icon" src="/burger-notification.svg" alt="" aria-hidden="true"><i class="unread"></i></button><span class="top-separator"></span><button class="profile-btn" data-action="${user?'account':'login'}" aria-label="${user?'Open my account':'Sign in'}"><span class="avatar">${user?esc(user.name.split(' ').map(w=>w[0]).slice(0,2).join('')):'M'}</span><span class="profile-copy"><strong>${user?esc(user.name.split(' ')[0]):'Hello, there'}</strong><small>${user?'Member':'Sign in to your space'}</small></span>${I('down')}</button></div></header><main class="content${polishedPage?' member-feature-page':''}">${serverError?'<div class="form-error">We could not load your account. Refresh the page to try again.</div>':''}${body}<footer class="footer"><span>© 2026 Mom’s Touch. Made with care.</span><div class="footer-links"><button data-action="privacy">Privacy policy</button><button data-action="terms">Terms of use</button><button data-action="help">Need help?</button></div></footer></main></div><nav class="bottom-nav" aria-label="Mobile navigation">${[['dashboard','grid','Home'],['wallet','wallet','Wallet'],['investments','trend','Invest'],['events','events','Events'],['franchising','store','Franchise'],['account','user','My']].map(([id,icon,label])=>`<a href="/${id}" class="${page===id?'active':''}" ${page===id?'aria-current="page"':''}>${I(icon)}<span>${label}</span></a>`).join('')}</nav>`;}
+function mountBottomNavigation(){
+ const mounted=document.querySelector('body > .bottom-nav');
+ if(mounted)mounted.remove();
+ const nav=$('#app .bottom-nav');
+ if(nav)document.body.append(nav);
+}
 function heading(kicker,title,desc,actions=''){return `<div class="page-heading"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1>${desc?`<p>${desc}</p>`:''}</div>${actions?`<div class="heading-actions">${actions}</div>`:''}</div>`;}
 const walletNotice=()=>`<div class="demo-notice">${I('shield')} ${window.PORTAL_CONFIG?.financial_operations_enabled?'Wallet changes are recorded after server approval. Bank and e-wallet transfers are handled separately.':'Wallet operations are temporarily paused.'}</div>`;
 function walletCard(){return `<div class="wallet-card"><div class="wallet-top"><span>${I('wallet')}Available balance</span><span class="currency-badge">PHP</span></div><div class="balance"><span class="balance-currency">₱</span>${new Intl.NumberFormat('en-PH',{minimumFractionDigits:2}).format(state.wallet.balance/100)}</div><div class="wallet-meta"><span>Mom’s Touch</span><span class="account-id">•••• ${state.user?String(state.user.id||'2026').slice(-4).padStart(4,'0'):'2026'}</span></div><div class="wallet-bottom"><button class="wallet-add" data-action="deposit">${I('plus')}Add funds</button><button class="wallet-withdraw" data-action="withdraw">${I('store')}Withdraw</button></div></div>`;}
@@ -319,6 +325,7 @@ function render(){
  if(p==='google-onboarding'&&!googleOnboardingProfile){history.replaceState(null,'','/login?google_error=expired');p='login';}
  document.title=`${({dashboard:'Overview',wallet:'My Wallet',investments:'Investments',events:'Events & Promotions',menu:'Our Menu',account:'My Account',franchising:'Franchising',login:'Sign In',register:'Join the Club',forgot:'Password Reset','google-onboarding':'Join the Club',admin:'Administration'})[p]} — Mom’s Touch`;
  $('#app').innerHTML=auth.includes(p)?authPage(p):p==='admin'?adminShell(adminPage()):shell(({dashboard,wallet,investments,events:eventsPage,menu:menuPage,account,franchising})[p](),p);
+ mountBottomNavigation();
  updateHomeScreenBadge();finishPortalRender(p);startFeaturedEventCarousel(p);showGoogleLoginPrompt(p);hidePortalLoader(p);
  const googleErrors={unavailable:'Google sign-in is not configured yet.',denied:'Google sign-in was cancelled.',invalid_state:'The Google sign-in session expired. Please try again.',invalid_identity:'Google could not verify this account. Please try again.',provider_error:'Google sign-in could not be completed. Please try again.',account_unavailable:'This Google account cannot be used for member sign-in.',linked_account:'This email is already linked to a different Google account.',expired:'Your Google sign-up session expired. Please start again.'};
  const googleError=new URLSearchParams(location.search).get('google_error');
@@ -331,6 +338,8 @@ function closeModal(){
  const overlay=root?.querySelector('.modal-overlay');
  ++modalAnimationSeq;
  $('#app').inert=false;
+ const bottomNav=$('.bottom-nav');
+ if(bottomNav)bottomNav.inert=false;
  document.body.style.overflow='';
  currentModal='';
  if(modalReturnFocus?.isConnected)modalReturnFocus.focus();
@@ -364,6 +373,8 @@ function openModal(content,wide=false,modifier=''){
  const overlay=$('#modal-root .modal-overlay');
  overlay.hidden=false;
  $('#app').inert=true;
+ const bottomNav=$('.bottom-nav');
+ if(bottomNav)bottomNav.inert=true;
  document.body.style.overflow='hidden';
  currentModal='open';
  $('.modal')?.focus();
