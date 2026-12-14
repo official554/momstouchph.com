@@ -287,6 +287,7 @@ let portalLoaderHideTimer = null,
   googleLoginPromptTimer = null;
 let isLoading = false;
 let modalReturnFocus = null;
+let modalAnimationSeq = 0;
 let currentModal = '';
 let toastTimer;
 let pendingDeposit = null;
@@ -1054,25 +1055,56 @@ function toast(message) {
 }
 function closeModal() {
   const root = $('#modal-root');
-  root.innerHTML = '';
+  const overlay = root === null || root === void 0 ? void 0 : root.querySelector('.modal-overlay');
+  ++modalAnimationSeq;
   $('#app').inert = false;
   document.body.style.overflow = '';
   currentModal = '';
   if (modalReturnFocus !== null && modalReturnFocus !== void 0 && modalReturnFocus.isConnected) modalReturnFocus.focus();
+  if (!overlay || overlay.dataset.closing === 'true') {
+    if (root) root.innerHTML = '';
+    return;
+  }
+  overlay.dataset.closing = 'true';
+  overlay.classList.remove('is-open');
+  let finished = false;
+  const cleanup = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timeout);
+    overlay.removeEventListener('transitionend', onEnd);
+    overlay.hidden = true;
+    if (root !== null && root !== void 0 && root.contains(overlay)) root.innerHTML = '';
+  };
+  const onEnd = e => {
+    if (e.target === overlay) cleanup();
+  };
+  overlay.addEventListener('transitionend', onEnd);
+  const timeout = window.setTimeout(cleanup, 210);
 }
 function openModal(content, wide = false, modifier = '') {
+  var _$;
   modalReturnFocus = document.activeElement;
   const memberModal = state.user && state.user.is_admin !== true ? 'member-modal' : '';
-  $('#modal-root').innerHTML = `<div class="modal-overlay" data-overlay="true"><section class="modal ${wide ? 'wide' : ''} ${modifier} ${memberModal}" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><button class="modal-close" data-action="close" aria-label="Close dialog">${I('close')}</button>${content}</section></div>`;
+  const token = ++modalAnimationSeq;
+  $('#modal-root').innerHTML = `<div class="modal-overlay" data-overlay="true" hidden><section class="modal ${wide ? 'wide' : ''} ${modifier} ${memberModal}" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><button class="modal-close" data-action="close" aria-label="Close dialog">${I('close')}</button>${content}</section></div>`;
   $('#modal-root').querySelectorAll('input[name="amount"]').forEach(input => {
     if (input.maxLength > 0) input.maxLength += 4;
     formatMoneyInput(input);
   });
+  const overlay = $('#modal-root .modal-overlay');
+  overlay.hidden = false;
   $('#app').inert = true;
   document.body.style.overflow = 'hidden';
   currentModal = 'open';
-  $('.modal').focus();
+  (_$ = $('.modal')) === null || _$ === void 0 || _$.focus();
   hidePortalLoader();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (token !== modalAnimationSeq || !overlay.isConnected) return;
+      overlay.classList.add('is-open');
+    });
+  });
 }
 const dailyPromotionPopupPending = new Set();
 function maybeShowDailyPromotionPopup(user = state.user) {

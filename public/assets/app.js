@@ -24,7 +24,7 @@ for(const key of ['mt-preview','mt-admin-preview']){try{sessionStorage.removeIte
 let state=seed();
 state.franchise_applications??=[];
 let splashLoginPending=false,splashPortalReady=false,splashVideoEnded=false,splashTransitionStarted=false;
-let eventTab='ongoing',menuFilter='All',activityFilter='all';let featuredEventIndex=events.findIndex(event=>event.id===1),featuredEventPaused=false,featuredEventTimer=null;let portalLoaderHideTimer=null,portalLoaderVideoWatchdog=null,portalLoaderStartedAt=null,portalLoaderMinimumMs=0,googleLoginPromptTimer=null;let isLoading=false;let modalReturnFocus=null;let currentModal='';let toastTimer;let pendingDeposit=null;let googleOnboardingProfile=null,googleOnboardingError=null,notificationPromptedUser=null;
+let eventTab='ongoing',menuFilter='All',activityFilter='all';let featuredEventIndex=events.findIndex(event=>event.id===1),featuredEventPaused=false,featuredEventTimer=null;let portalLoaderHideTimer=null,portalLoaderVideoWatchdog=null,portalLoaderStartedAt=null,portalLoaderMinimumMs=0,googleLoginPromptTimer=null;let isLoading=false;let modalReturnFocus=null;let modalAnimationSeq=0;let currentModal='';let toastTimer;let pendingDeposit=null;let googleOnboardingProfile=null,googleOnboardingError=null,notificationPromptedUser=null;
 window.PORTAL_BANK_LABELS={landbank:'Landbank',bpi:'BPI',security_bank:'Security Bank',palawan_pay:'Palawan Pay'};
 const depositBankLabels=window.PORTAL_BANK_LABELS;
 const depositQrImages={landbank:'/LANDBANK.png',bpi:'/bpi.png',security_bank:'/Security%20Bank.png',palawan_pay:'/assets/Palawan-Pay-Qr.svg?v=20261127-palawan-pay'};
@@ -326,8 +326,55 @@ function render(){
  if(googleOnboardingError){toast(googleOnboardingError);googleOnboardingError=null;}
 }
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3800);}
-function closeModal(){const root=$('#modal-root');root.innerHTML='';$('#app').inert=false;document.body.style.overflow='';currentModal='';if(modalReturnFocus?.isConnected)modalReturnFocus.focus();}
-function openModal(content,wide=false,modifier=''){modalReturnFocus=document.activeElement;const memberModal=state.user&&state.user.is_admin!==true?'member-modal':'';$('#modal-root').innerHTML=`<div class="modal-overlay" data-overlay="true"><section class="modal ${wide?'wide':''} ${modifier} ${memberModal}" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><button class="modal-close" data-action="close" aria-label="Close dialog">${I('close')}</button>${content}</section></div>`;$('#modal-root').querySelectorAll('input[name="amount"]').forEach(input=>{if(input.maxLength>0)input.maxLength+=4;formatMoneyInput(input);});$('#app').inert=true;document.body.style.overflow='hidden';currentModal='open';$('.modal').focus();hidePortalLoader();}
+function closeModal(){
+ const root=$('#modal-root');
+ const overlay=root?.querySelector('.modal-overlay');
+ ++modalAnimationSeq;
+ $('#app').inert=false;
+ document.body.style.overflow='';
+ currentModal='';
+ if(modalReturnFocus?.isConnected)modalReturnFocus.focus();
+ if(!overlay||overlay.dataset.closing==='true'){
+  if(root)root.innerHTML='';
+  return;
+ }
+ overlay.dataset.closing='true';
+ overlay.classList.remove('is-open');
+ let finished=false;
+ const cleanup=()=>{
+  if(finished)return;
+  finished=true;
+  clearTimeout(timeout);
+  overlay.removeEventListener('transitionend',onEnd);
+  overlay.hidden=true;
+  if(root?.contains(overlay))root.innerHTML='';
+ };
+ const onEnd=e=>{
+  if(e.target===overlay)cleanup();
+ };
+ overlay.addEventListener('transitionend',onEnd);
+ const timeout=window.setTimeout(cleanup,210);
+}
+function openModal(content,wide=false,modifier=''){
+ modalReturnFocus=document.activeElement;
+ const memberModal=state.user&&state.user.is_admin!==true?'member-modal':'';
+ const token=++modalAnimationSeq;
+ $('#modal-root').innerHTML=`<div class="modal-overlay" data-overlay="true" hidden><section class="modal ${wide?'wide':''} ${modifier} ${memberModal}" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><button class="modal-close" data-action="close" aria-label="Close dialog">${I('close')}</button>${content}</section></div>`;
+ $('#modal-root').querySelectorAll('input[name="amount"]').forEach(input=>{if(input.maxLength>0)input.maxLength+=4;formatMoneyInput(input);});
+ const overlay=$('#modal-root .modal-overlay');
+ overlay.hidden=false;
+ $('#app').inert=true;
+ document.body.style.overflow='hidden';
+ currentModal='open';
+ $('.modal')?.focus();
+ hidePortalLoader();
+ requestAnimationFrame(()=>{
+  requestAnimationFrame(()=>{
+   if(token!==modalAnimationSeq||!overlay.isConnected)return;
+   overlay.classList.add('is-open');
+  });
+ });
+}
 const dailyPromotionPopupPending=new Set();
 function maybeShowDailyPromotionPopup(user=state.user){
  const userId=user?.id===undefined?null:String(user.id);
