@@ -442,6 +442,16 @@ function amountModal(type,planId='select'){
  openModal(`<h2 id="dialog-title">${deposit?'Request a deposit.':'Request a withdrawal.'}</h2><p>${deposit?'Choose Select, Prime, or Signature to see the allowed amount range, then select a payment option to view its QR code.':'Choose a saved payout account. The selected details will be included with this request for admin review.'}</p><form id="money-form" data-type="${type}" data-request-id="${requestId()}">${deposit?'':`<div class="field"><label for="withdrawal-account-choice">Send withdrawal to</label><select id="withdrawal-account-choice" name="withdrawal_account_id" required>${payoutOptions}</select><a class="btn-link" href="/account">Manage saved accounts</a></div>`}<div class="field"><label for="money-amount">Amount in Philippine Pesos</label><input id="money-amount" name="amount" type="text" inputmode="decimal" ${deposit?'disabled':''} placeholder="${deposit?'Select a plan first':'0.00'}" required maxlength="${deposit?'22':'12'}" autocomplete="off"></div>${amountChoices}${deposit?'':`<div class="detail-row" style="margin-bottom:20px"><span>Available balance</span><strong>${cash(state.wallet.balance)}</strong></div>`}<div class="field"><label for="wallet-request-note">Reference or note (optional)</label><input id="wallet-request-note" name="note" maxlength="500" placeholder="A short note for the reviewing admin"></div><div class="form-message" role="status"></div><button class="btn btn-primary" type="submit">${deposit?'Continue to payment selection':'Submit withdrawal request'}${I('arrow')}</button><p class="fineprint">For deposits, complete payment using the selected payment QR and keep your receipt. The deposit remains pending until an admin verifies it. Withdrawals remain pending for admin review.</p></form>`);
 }
 
+function openMoneyModalFromButton(type,button,id){
+ if(button.getAttribute('aria-busy')==='true')return;
+ setButtonLoading(button,true);
+ window.setTimeout(()=>{
+  if(!button.isConnected)return;
+  amountModal(type,id);
+  if(button.isConnected)setButtonLoading(button,false);
+ },140);
+}
+
 function openDepositBankModal(data){
  pendingDeposit={...data,bank:null};
  openModal(`<h2 id="dialog-title">Choose a payment option</h2><p>Select a payment option to view its QR code.</p><div class="deposit-bank-choices" style="display:grid;gap:10px;margin:20px 0">${Object.entries(depositBankLabels).map(([id,name])=>`<button class="deposit-bank-choice btn btn-outline" type="button" data-action="deposit-bank" data-id="${id}" aria-label="View ${esc(name)} payment QR"><img class="deposit-bank-logo" src="${depositBankLogos[id]}" alt="${esc(name)}">${I('arrow')}</button>`).join('')}</div><button class="btn btn-dark" type="button" data-action="close">Cancel</button>`);
@@ -462,7 +472,11 @@ function setButtonLoading(btn,loading){
   spinner.setAttribute('aria-hidden','true');
   btn.appendChild(spinner);
  }
- btn.disabled=loading;
+ if('disabled' in btn)btn.disabled=loading;
+ if(btn.tagName==='A'){
+  if(loading)btn.setAttribute('aria-disabled','true');
+  else btn.removeAttribute('aria-disabled');
+ }
  btn.classList.toggle('is-loading',loading);
  btn.setAttribute('aria-busy',String(loading));
 }
@@ -571,7 +585,7 @@ if(action==='claim-home-screen-bonus'){
  return;
 }
 if(action==='invest'){if(el.closest('.earning-plan')){animateInvestmentChoice(el,id);return;}amountModal(action,id);return;}
-if(['deposit','withdraw'].includes(action)){amountModal(action,id);return;}
+if(['deposit','withdraw'].includes(action)){openMoneyModalFromButton(action,el,id);return;}
 if(action==='deposit-plan'){
  const form=el.closest('#money-form');
  const plan=depositPlanRanges.find(item=>item.id===id);
@@ -772,7 +786,10 @@ function handleSpaNavigation(event){
  if(!isPortalPath(target.pathname))return;
  event.preventDefault();
  const destination=target.pathname+target.search;
- if(destination!==location.pathname+location.search)navigateTo(destination);
+ if(destination!==location.pathname+location.search){
+  if(target.pathname==='/dashboard')setButtonLoading(link,true);
+  navigateTo(destination);
+ }
 }
 document.addEventListener('click',handleSpaNavigation);
 normalizePortalLocation();
