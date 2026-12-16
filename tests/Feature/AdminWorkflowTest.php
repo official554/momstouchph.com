@@ -116,6 +116,16 @@ class AdminWorkflowTest extends TestCase
   $this->assertDatabaseCount('admin_actions',2);
   $this->postJson('/portal/admin/users/'.$admin->id.'/label',['label'=>'Admin'])->assertUnprocessable();
  }
+ public function test_admin_member_details_include_the_plan_activation_timestamp(): void {
+  $member=$this->member();$admin=$this->member(true);$startedAt=now()->subHours(3)->startOfMinute();
+  InvestmentAllocation::create([
+   'reference'=>(string)Str::uuid(),'user_id'=>$member->id,'plan'=>'select','plan_name'=>"Mom's Select",
+   'amount_cents'=>500000,'status'=>'active','rate_basis_points'=>60,'term_days'=>160,'credited_days'=>3,
+   'started_at'=>$startedAt,'matures_at'=>$startedAt->copy()->addDays(160),
+  ]);
+  $this->actingAs($admin)->getJson('/portal/admin/users/'.$member->id)->assertOk()
+   ->assertJsonPath('investments.0.started_at',$startedAt->toIso8601String());
+ }
  public function test_registration_and_profile_updates_cannot_elevate_roles(): void {
   $this->postJson('/portal/register',['name'=>'Member','email'=>'member@example.test','phone'=>'+639171234567','date_of_birth'=>'1990-01-01','address'=>'123 Example Street, Makati City','gender'=>'Other','marital_status'=>'Single','password'=>'Example-password12!','password_confirmation'=>'Example-password12!','terms_accepted'=>true,'is_admin'=>true,'role'=>'admin'])->assertOk()->assertJsonPath('user.is_admin',false);
   $this->patchJson('/portal/profile',['name'=>'Still a member','is_admin'=>true])->assertOk()->assertJsonPath('user.is_admin',false);$this->getJson('/portal/admin/users')->assertForbidden();

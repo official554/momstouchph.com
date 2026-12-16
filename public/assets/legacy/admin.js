@@ -23,6 +23,19 @@ function adminRoute() {
     page: Math.max(1, Number(q.get('page')) || 1)
   };
 }
+function adminPlanActivationTime(value) {
+  if (!value) return 'Time unavailable';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Time unavailable';
+  return new Intl.DateTimeFormat('en-PH', {
+    timeZone: 'Asia/Manila',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  }).format(date);
+}
 function adminLink(tab, extra = {}) {
   return '/admin?' + new URLSearchParams({
     tab,
@@ -281,7 +294,7 @@ function adminMember(d) {
   const memberStatusLabels = `<div class="admin-member-status-labels" aria-label="Member account indicators">${u.referral_code_changed ? '<span class="admin-referral-changed">Referral code changed</span>' : ''}${u.home_screen_added ? '<span class="admin-home-screen-added">Home Screen App</span>' : ''}${u.home_screen_bonus_claimed ? '<span class="admin-home-screen-added">₱200 Bonus Claimed</span>' : ''}</div>`;
   const primaryDetails = [['Phone', u.phone || 'Not provided'], ['Role', u.is_admin ? 'Administrator' : 'Member'], ['Email', u.email], ['Member ID', u.id]];
   const secondaryDetails = [['Gender', u.gender || 'Not provided'], ['Birthday', birthday], ['Marital status', u.marital_status || 'Not provided'], ['Joined', portalDate(u.created_at)]];
-  const planDetails = plans.length ? plans.map(inv => `<article class="panel"><span class="admin-plan-icon">${I('gift')}</span><div><h3>${esc(inv.name)}</h3><p>${esc(inv.id)}</p></div><strong>${cash(inv.amount)}</strong><p>${inv.term_days ? `${rateLabel(inv.rate_bps)} per day · ${inv.term_days} days · ${inv.credited_days || 0} days credited` : 'Legacy allocation · terms unset'}</p>${statusBadge(inv.status)}${inv.status === 'active' ? `<div class="admin-plan-buttons"><button class="btn btn-outline" type="button" data-action="admin-stop-plan" data-user-id="${esc(u.id)}" data-allocation-id="${esc(inv.allocation_id)}">Delete plan</button><button class="btn btn-primary" type="button" data-action="admin-upgrade-plan" data-user-id="${esc(u.id)}" data-allocation-id="${esc(inv.allocation_id)}">Upgrade plan</button></div>` : ''}</article>`).join('') : '<p class="panel workflow-empty">No plan allocations yet.</p>';
+  const planDetails = plans.length ? plans.map(inv => `<article class="panel"><span class="admin-plan-icon">${I('gift')}</span><div><h3>${esc(inv.name)}</h3><p>${esc(inv.id)}</p></div><strong>${cash(inv.amount)}</strong><p>${inv.term_days ? `${rateLabel(inv.rate_bps)} per day · ${inv.term_days} days · ${inv.credited_days || 0} days credited` : 'Legacy allocation · terms unset'}<br>Activated ${esc(adminPlanActivationTime(inv.started_at))}</p>${statusBadge(inv.status)}${inv.status === 'active' ? `<div class="admin-plan-buttons"><button class="btn btn-outline" type="button" data-action="admin-stop-plan" data-user-id="${esc(u.id)}" data-allocation-id="${esc(inv.allocation_id)}">Delete plan</button><button class="btn btn-primary" type="button" data-action="admin-upgrade-plan" data-user-id="${esc(u.id)}" data-allocation-id="${esc(inv.allocation_id)}">Upgrade plan</button></div>` : ''}</article>`).join('') : '<p class="panel workflow-empty">No plan allocations yet.</p>';
   const activityRows = transactions.length ? transactions.map(t => {
     const bonusClaimed = String(u.home_screen_bonus_transaction_reference || '') === String(t.id);
     const eligible = !u.is_dummy && !u.home_screen_bonus_claimed && t.type === 'deposit' && Number(t.amount) === 20000 && t.description === 'Funds sent by admin';
