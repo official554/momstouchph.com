@@ -16,7 +16,7 @@ class InvestmentPlanSlotMigrationTest extends TestCase
     {
         DB::table('investment_plan_slots')
             ->where('plan', 'select')
-            ->update(['remaining_slots' => 55]);
+            ->update(['remaining_slots' => 36]);
 
         Schema::table('investment_plan_slots', function (Blueprint $table): void {
             $table->dropColumn('consumed_slots');
@@ -28,7 +28,7 @@ class InvestmentPlanSlotMigrationTest extends TestCase
         $this->assertTrue(Schema::hasColumn('investment_plan_slots', 'consumed_slots'));
         $this->assertDatabaseHas('investment_plan_slots', [
             'plan' => 'select',
-            'remaining_slots' => 55,
+            'remaining_slots' => 36,
             'consumed_slots' => 3,
         ]);
     }

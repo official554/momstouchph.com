@@ -324,7 +324,7 @@ class PushNotificationsTest extends TestCase
 
         $this->assertDatabaseHas('investment_plan_slots', [
             'plan' => 'select',
-            'remaining_slots' => 49,
+            'remaining_slots' => 30,
             'consumed_slots' => 9,
         ]);
         Queue::assertNotPushed(SendWebPushNotification::class);
@@ -333,7 +333,7 @@ class PushNotificationsTest extends TestCase
 
         $this->assertDatabaseHas('investment_plan_slots', [
             'plan' => 'select',
-            'remaining_slots' => 48,
+            'remaining_slots' => 29,
             'consumed_slots' => 10,
         ]);
         Queue::assertPushed(SendWebPushNotification::class, 1);

@@ -17,7 +17,7 @@ return new class extends Migration
             $table->unsignedInteger('consumed_slots')->default(0);
         });
 
-        $initialSlots = ['select' => 58, 'prime' => 182, 'signature' => 269];
+        $initialSlots = ['select' => 39, 'prime' => 74, 'signature' => 252];
         foreach (DB::table('investment_plan_slots')->get(['plan', 'remaining_slots']) as $slot) {
             $consumed = max(($initialSlots[$slot->plan] ?? 0) - (int) $slot->remaining_slots, 0);
 

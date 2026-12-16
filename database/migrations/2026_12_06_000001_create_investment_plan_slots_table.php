@@ -16,9 +16,9 @@ return new class extends Migration
         });
 
         DB::table('investment_plan_slots')->insert([
-            ['plan' => 'select', 'remaining_slots' => 58, 'consumed_slots' => 0],
-            ['plan' => 'prime', 'remaining_slots' => 182, 'consumed_slots' => 0],
-            ['plan' => 'signature', 'remaining_slots' => 269, 'consumed_slots' => 0],
+            ['plan' => 'select', 'remaining_slots' => 39, 'consumed_slots' => 0],
+            ['plan' => 'prime', 'remaining_slots' => 74, 'consumed_slots' => 0],
+            ['plan' => 'signature', 'remaining_slots' => 252, 'consumed_slots' => 0],
         ]);
     }
 

@@ -87,8 +87,8 @@ class PortalTest extends TestCase
             ->assertSee('property="og:url" content="'.url('/login').'"', false)
             ->assertSee('name="twitter:card"', false);
         $this->getJson('/portal/state')->assertOk()->assertJsonPath('user', null)->assertJsonPath('wallet.balance', 0)
-            ->assertJsonPath('plan_slots.select', 58)->assertJsonPath('plan_slots.prime', 182)
-            ->assertJsonPath('plan_slots.signature', 269)->assertJsonCount(0, 'certificates');
+            ->assertJsonPath('plan_slots.select', 39)->assertJsonPath('plan_slots.prime', 74)
+            ->assertJsonPath('plan_slots.signature', 252)->assertJsonCount(0, 'certificates');
     }
     public function test_portal_routes_load_directly_at_clean_paths(): void
     {
@@ -480,10 +480,10 @@ class PortalTest extends TestCase
 
         $this->approvedTransaction('invest', '5000', 'select', $requestId)
             ->assertOk()
-            ->assertJsonPath('plan_slots.select', 57);
+            ->assertJsonPath('plan_slots.select', 38);
         $this->approvedTransaction('invest', '5000', 'select', $requestId)
             ->assertOk()
-            ->assertJsonPath('plan_slots.select', 57);
+            ->assertJsonPath('plan_slots.select', 38);
     }
 
     public function test_member_allocation_fails_when_a_plan_has_no_slots_remaining(): void

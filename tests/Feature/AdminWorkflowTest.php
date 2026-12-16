@@ -241,13 +241,13 @@ class AdminWorkflowTest extends TestCase
   $member=$this->member();$admin=$this->member(true);$this->actingAs($admin);
   $requestId=(string)Str::uuid();
   $payload=['amount'=>'5000','plan'=>'select','request_id'=>$requestId];
-  $this->send($member,'plans',$payload)->assertOk()->assertJsonPath('member.plan_slots.select',57);
-  $this->send($member,'plans',$payload)->assertOk()->assertJsonPath('member.plan_slots.select',57);
+  $this->send($member,'plans',$payload)->assertOk()->assertJsonPath('member.plan_slots.select',38);
+  $this->send($member,'plans',$payload)->assertOk()->assertJsonPath('member.plan_slots.select',38);
 
   $allocation=InvestmentAllocation::where('user_id',$member->id)->firstOrFail();
   $this->postJson('/portal/admin/users/'.$member->id.'/plans/'.$allocation->id.'/upgrade',[
    'amount'=>'7000','plan'=>'select','reason'=>'Member requested an upgrade',
-  ])->assertOk()->assertJsonPath('plan_slots.select',56);
+  ])->assertOk()->assertJsonPath('plan_slots.select',37);
 
   $upgraded=InvestmentAllocation::where('user_id',$member->id)->where('status','active')->firstOrFail();
   $this->postJson('/portal/admin/users/'.$member->id.'/plans/'.$upgraded->id.'/stop',[

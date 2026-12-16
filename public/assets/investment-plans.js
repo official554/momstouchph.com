@@ -1,8 +1,8 @@
 'use strict';
 const investmentPlanDefinitions = [
-  {id:'select',name:'Mom’s Select',min:500000,max:4999999,rateBps:60,days:160,slotsRemaining:58,description:'A thoughtful place to begin.',icon:'leaf'},
-  {id:'prime',name:'Mom’s Prime',min:5000000,max:24999999,rateBps:70,days:130,slotsRemaining:182,description:'Your next chapter, with a little more.',icon:'trend'},
-  {id:'signature',name:'Mom’s Signature',min:25000000,max:null,rateBps:90,days:100,slotsRemaining:269,description:'A distinctive choice, with your personal touch.',icon:'spark'},
+  {id:'select',name:'Mom’s Select',min:500000,max:4999999,rateBps:60,days:160,slotsRemaining:39,description:'A thoughtful place to begin.',icon:'leaf'},
+  {id:'prime',name:'Mom’s Prime',min:5000000,max:24999999,rateBps:70,days:130,slotsRemaining:74,description:'Your next chapter, with a little more.',icon:'trend'},
+  {id:'signature',name:'Mom’s Signature',min:25000000,max:null,rateBps:90,days:100,slotsRemaining:252,description:'A distinctive choice, with your personal touch.',icon:'spark'},
 ];
 const investmentPlanImages={select:'fillet.webp',prime:'burger.webp',signature:'chicken.webp'};
 function investmentPlanRangeLabel(plan){return `${cash(plan.min)}${plan.max===null?' and above':`–${cash(plan.max)}`}`;}
@@ -16,7 +16,7 @@ function freshInvestment(plan,amount,id,at=Date.now()){
 }
 function emptyPortalState(){return {
   user:null,wallet:{balance:0,held:0,invested:0,earnings:0,daily_earnings:0},
-  plan_slots:{select:58,prime:182,signature:269},
+  plan_slots:{select:39,prime:74,signature:252},
   investments:[],transactions:[],wallet_requests:[],withdrawal_accounts:[],franchise_applications:[],
 };}
 function planInvestmentPage(){return heading('YOUR NEXT CHAPTER, WITH CARE','A plan for your personal touch.','Choose your starting point. See every rate and term clearly.',`<button class="btn btn-primary" data-action="invest">${I('plus')}New investment</button>`)+`
