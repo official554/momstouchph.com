@@ -44,7 +44,7 @@ class ProductionReadinessTest extends TestCase
     }
     public function test_account_responses_cannot_be_cached_and_script_bootstrap_uses_a_nonce(): void
     {
-        $response=$this->get('/')->assertOk()->assertHeader('X-Content-Type-Options','nosniff')->assertHeader('X-Frame-Options','DENY');
+        $response=$this->get('/')->assertOk()->assertHeader('X-Content-Type-Options','nosniff')->assertHeader('X-Frame-Options','DENY')->assertHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
         $this->assertStringContainsString('no-store',$response->headers->get('Cache-Control'));
         preg_match('/<script nonce="([^"]+)"/',$response->getContent(),$matches);$this->assertNotEmpty($matches[1]);
         $this->assertStringContainsString("'nonce-{$matches[1]}'",$response->headers->get('Content-Security-Policy'));

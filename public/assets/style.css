@@ -476,6 +476,7 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
 .auth-login .auth-content .field input{font-size:16px}
 .auth-trust{margin-top:18px;padding-top:13px;border-top:1px solid #eee6d8;color:#726c78;font-size:12px;line-height:1.6;text-align:center}
 .auth-trust p{margin:0}
+.auth-trust strong{color:#4a3525}
 .auth-trust-links{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
 .auth-trust a{color:#805b17;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .auth-trust a:focus-visible{outline:3px solid rgba(224,150,35,.4);outline-offset:3px}
