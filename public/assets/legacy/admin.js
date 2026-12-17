@@ -179,7 +179,11 @@ function adminPhonePushPanel() {
 }
 function adminOverview(d) {
   const s = d.stats;
-  return adminHeading('A clear view of your member community.', 'Review requests, manage members, and keep every action accounted for.', `<button class="btn btn-outline" data-action="admin-refresh">${I('clock')}Refresh</button><a class="btn btn-primary" href="${adminLink('members')}">${I('user')}View members</a>`) + adminPhonePushPanel() + `<section class="admin-stats" aria-label="Admin summary">${[['Members', s.members, 'user', 'members'], ['Pending deposits', s.pending_deposits, 'downLeft', 'deposits'], ['Pending withdrawals', s.pending_withdrawals, 'upRight', 'withdrawals']].map(([label, value, icon, tab]) => `<a class="admin-stat panel" href="${adminLink(tab)}"><span>${label}${I(icon)}</span><strong>${value}</strong><small>View ${tab === 'members' ? 'directory' : 'requests'} ${I('arrow')}</small></a>`).join('')}<div class="admin-stat admin-stat-dark"><span>Available member funds${I('wallet')}</span><strong>${cash(s.wallet_total)}</strong><small>Reserved for withdrawals: ${cash(s.held_total)}</small></div></section><div class="admin-section-heading"><div><h2>Requests awaiting your review</h2><p>Check the member, amount, and reference before making a decision.</p></div><a class="btn-link" href="${adminLink('requests')}">View all ${I('arrow')}</a></div>${adminRequestTable(d.requests)}<section class="admin-quick-links"><a class="panel" href="${adminLink('members')}">${I('gift')}<span><strong>Send a plan or funds</strong><small>Open a member’s profile to choose an action.</small></span>${I('arrow')}</a><a class="panel" href="${adminLink('audit')}">${I('clock')}<span><strong>Review the activity log</strong><small>See the admin, recipient, amount, and reason.</small></span>${I('arrow')}</a></section>`;
+  return adminHeading('A clear view of your member community.', 'Review requests, manage members, and keep every action accounted for.', `<button class="btn btn-outline" data-action="admin-refresh">${I('clock')}Refresh</button><a class="btn btn-primary" href="${adminLink('members')}">${I('user')}View members</a>`) + adminPhonePushPanel() + `<section class="admin-stats" aria-label="Admin summary">${[['Members', s.members, 'user', 'members'], ['Pending deposits', s.pending_deposits, 'downLeft', 'deposits'], ['Pending withdrawals', s.pending_withdrawals, 'upRight', 'withdrawals']].map(([label, value, icon, tab]) => `<a class="admin-stat panel" href="${adminLink(tab)}"><span>${label}${I(icon)}</span><strong>${value}</strong><small>View ${tab === 'members' ? 'directory' : 'requests'} ${I('arrow')}</small></a>`).join('')}<div class="admin-stat admin-stat-dark"><span>Available member funds${I('wallet')}</span><strong>${cash(s.wallet_total)}</strong><small>Reserved for withdrawals: ${cash(s.held_total)}</small></div></section><section class="panel admin-plan-slot-panel"><div><h2>Investment plan slots</h2><p>Remaining slots are visible to members on the investment plans page.</p></div><div class="admin-plan-slot-counts">${plans.map(plan => `<span><strong>${Number(d.plan_slots[plan.id])}</strong>${esc(plan.name)}</span>`).join('')}</div><button class="btn btn-outline" type="button" data-action="admin-manage-plan-slots">Manage remaining slots ${I('arrow')}</button></section><div class="admin-section-heading"><div><h2>Requests awaiting your review</h2><p>Check the member, amount, and reference before making a decision.</p></div><a class="btn-link" href="${adminLink('requests')}">View all ${I('arrow')}</a></div>${adminRequestTable(d.requests)}<section class="admin-quick-links"><a class="panel" href="${adminLink('members')}">${I('gift')}<span><strong>Send a plan or funds</strong><small>Open a member’s profile to choose an action.</small></span>${I('arrow')}</a><a class="panel" href="${adminLink('audit')}">${I('clock')}<span><strong>Review the activity log</strong><small>See the admin, recipient, amount, and reason.</small></span>${I('arrow')}</a></section>`;
+}
+function openAdminPlanSlots(slots) {
+  if (!isPortalAdmin()) return;
+  openModal(`<div class="eyebrow admin-modal-eyebrow">ADMIN · INVESTMENT PLANS</div><h2 id="dialog-title">Manage remaining slots</h2><p>Set the slots available to members for each plan. Existing consumed-slot history will not change.</p><form id="admin-plan-slots-form"><div class="admin-plan-slot-fields">${plans.map(plan => `<div class="field"><label for="admin-plan-slots-${plan.id}">${esc(plan.name)} remaining slots</label><input id="admin-plan-slots-${plan.id}" name="slots[${plan.id}]" type="number" inputmode="numeric" min="0" max="4294967295" step="1" value="${Number(slots[plan.id])}" required></div>`).join('')}</div><div class="form-message" role="alert"></div><button class="btn btn-primary" type="submit">Save slot counts ${I('check')}</button></form>`);
 }
 function adminDepositUsers(d, r) {
   return adminHeading('Deposit requests by member', 'Each member appears once. Open a member to review all of their deposit requests.', `<button class="btn btn-outline" data-action="admin-refresh">${I('clock')}Refresh</button>`) + `<div class="admin-request-filters" aria-label="Request status">${['pending', 'approved', 'rejected', 'all'].map(status => `<a href="${adminLink('deposits', {
@@ -377,6 +381,7 @@ const adminActionNames = {
   plan_assigned: 'Plan assigned',
   plan_stopped: 'Investment plan stopped',
   plan_upgraded: 'Investment plan upgraded',
+  plan_slots_updated: 'Investment plan slots updated',
   deposit_approved: 'Deposit approved',
   withdrawal_approved: 'Withdrawal approved',
   request_rejected: 'Request rejected',
@@ -391,7 +396,7 @@ const adminActionNames = {
 function adminAudit(d) {
   return adminHeading('Every action, accounted for.', 'An audit trail of approvals, rejections, wallet credits, plan assignments, and member labels.') + `<section class="panel admin-table"><div class="table-wrap"><table><thead><tr><th>Action</th><th>Member</th><th>Amount</th><th>Administrator</th><th>Reason / note</th><th>Date</th></tr></thead><tbody>${d.items.length ? d.items.map(a => {
     var _a$metadata, _a$user, _a$user2, _a$actor;
-    return `<tr><td data-label="Action"><strong>${esc(adminActionNames[a.action] || a.action)}</strong><small>${esc(a.reference)}</small>${(_a$metadata = a.metadata) !== null && _a$metadata !== void 0 && _a$metadata.plan_name ? `<small>${esc(a.metadata.plan_name)}</small>` : ''}</td><td data-label="Member">${esc(((_a$user = a.user) === null || _a$user === void 0 ? void 0 : _a$user.name) || 'Member')}<small>${esc(((_a$user2 = a.user) === null || _a$user2 === void 0 ? void 0 : _a$user2.email) || '')}</small></td><td data-label="Amount">${cash(a.amount)}</td><td data-label="Administrator">${esc(((_a$actor = a.actor) === null || _a$actor === void 0 ? void 0 : _a$actor.name) || 'Admin')}</td><td data-label="Note">${esc(a.note)}</td><td data-label="Date">${portalDate(a.created_at)}</td></tr>`;
+    return `<tr><td data-label="Action"><strong>${esc(adminActionNames[a.action] || a.action)}</strong><small>${esc(a.reference)}</small>${(_a$metadata = a.metadata) !== null && _a$metadata !== void 0 && _a$metadata.plan_name ? `<small>${esc(a.metadata.plan_name)}</small>` : ''}</td><td data-label="Member">${esc(((_a$user = a.user) === null || _a$user === void 0 ? void 0 : _a$user.name) || (a.action === 'plan_slots_updated' ? 'Plan inventory' : 'Member'))}<small>${esc(((_a$user2 = a.user) === null || _a$user2 === void 0 ? void 0 : _a$user2.email) || '')}</small></td><td data-label="Amount">${cash(a.amount)}</td><td data-label="Administrator">${esc(((_a$actor = a.actor) === null || _a$actor === void 0 ? void 0 : _a$actor.name) || 'Admin')}</td><td data-label="Note">${esc(a.note)}</td><td data-label="Date">${portalDate(a.created_at)}</td></tr>`;
   }).join('') : '<tr><td colspan="6" class="workflow-empty">No admin actions yet. Completed actions will appear here automatically.</td></tr>'}</tbody></table></div></section>${adminPager(d)}`;
 }
 function cachedAdminMember(id) {
@@ -546,6 +551,12 @@ document.addEventListener('click', async e => {
       clearAdminCache();
       render();
     }
+    if (action === 'admin-manage-plan-slots') {
+      var _adminPageCache$get;
+      const overview = (_adminPageCache$get = adminPageCache.get('overview')) === null || _adminPageCache$get === void 0 ? void 0 : _adminPageCache$get.data;
+      if (!(overview !== null && overview !== void 0 && overview.plan_slots)) throw new Error('Refresh the admin overview and try again.');
+      openAdminPlanSlots(overview.plan_slots);
+    }
     if (action === 'admin-backup') {
       if (!window.confirm('This backup contains all database records, including password hashes and tokens, plus stored files. Keep it secure. Download now?')) return;
       window.location.assign('/portal/admin/backup');
@@ -679,7 +690,7 @@ document.addEventListener('submit', async e => {
     }));
     return;
   }
-  if (!['admin-money-form', 'admin-review-form', 'admin-classify-form', 'admin-label-form', 'admin-certificate-form', 'admin-agreement-form', 'admin-stop-plan-form', 'admin-upgrade-plan-form'].includes(form.id)) return;
+  if (!['admin-money-form', 'admin-review-form', 'admin-classify-form', 'admin-label-form', 'admin-certificate-form', 'admin-agreement-form', 'admin-stop-plan-form', 'admin-upgrade-plan-form', 'admin-plan-slots-form'].includes(form.id)) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   if (!isPortalAdmin() || isLoading) return;
@@ -693,7 +704,17 @@ document.addEventListener('submit', async e => {
     if (form.id === 'admin-upgrade-plan-form') validateAdminUpgrade(form, data);
     isLoading = true;
     form.querySelectorAll('button[type=submit]').forEach(b => b.disabled = true);
-    if (form.id === 'admin-label-form') {
+    if (form.id === 'admin-plan-slots-form') {
+      const slots = Object.fromEntries(plans.map(plan => [plan.id, form.elements.namedItem(`slots[${plan.id}]`).value])),
+        result = await api('admin/plan-slots', 'POST', {
+          slots
+        });
+      state.plan_slots = result.plan_slots;
+      clearAdminCache();
+      closeModal();
+      render();
+      toast(result.message);
+    } else if (form.id === 'admin-label-form') {
       const result = await api('admin/users/' + encodeURIComponent(form.dataset.id) + '/label', 'POST', {
         label: data.label
       });
@@ -767,13 +788,13 @@ document.addEventListener('submit', async e => {
 window.addEventListener('popstate', clearAdminCache);
 let adminPresenceRefreshInFlight = false;
 window.setInterval(async () => {
-  var _adminPageCache$get;
+  var _adminPageCache$get2;
   const r = adminRoute();
   if (document.hidden || route() !== 'admin' || !isPortalAdmin() || currentModal || isLoading) return;
   refreshAdminNotificationStats(true);
   if (r.tab !== 'members' || r.user || adminPresenceRefreshInFlight) return;
   const key = adminResource(r);
-  if (!((_adminPageCache$get = adminPageCache.get(key)) !== null && _adminPageCache$get !== void 0 && _adminPageCache$get.data)) return;
+  if (!((_adminPageCache$get2 = adminPageCache.get(key)) !== null && _adminPageCache$get2 !== void 0 && _adminPageCache$get2.data)) return;
   const actor = state.user.id;
   adminPresenceRefreshInFlight = true;
   try {

@@ -99,6 +99,7 @@ Route::prefix('portal')->group(function () {
         Route::prefix('admin')->middleware([EnsureAdministrator::class, 'throttle:60,1'])->group(function () {
             Route::get('/backup', [AdminBackupController::class, 'download'])->middleware('throttle:5,1')->name('admin.backup');
             Route::get('/overview', [AdminController::class, 'overview']);
+            Route::post('/plan-slots', [AdminController::class, 'updatePlanSlots']);
             Route::get('/users', [AdminController::class, 'users']);
             Route::get('/users/{user}', [AdminController::class, 'user']);
             Route::post('/users/{user}/classification', [AdminController::class, 'classifyUser']);

@@ -6,7 +6,7 @@ use App\Models\{InvestmentAllocation, MemberCertificate, PushSubscription, User,
 use App\Services\{WalletService, WalletRequestService};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{Hash, Mail, Queue, Storage};
+use Illuminate\Support\Facades\{DB, Hash, Mail, Queue, Storage};
 use Illuminate\Support\Str;
 use Tests\TestCase;
 class AdminWorkflowTest extends TestCase
@@ -26,6 +26,7 @@ class AdminWorkflowTest extends TestCase
   $u=$this->member();$r=$this->walletRequest($u,'deposit','5000');
   $urls=['/portal/admin/overview','/portal/admin/users','/portal/admin/users/'.$u->id,'/portal/admin/deposit-users','/portal/admin/receipt-logs','/portal/admin/requests','/portal/admin/audit'];
   foreach($urls as $url)$this->getJson($url)->assertUnauthorized();$this->review($r)->assertUnauthorized();$this->send($u,'funds')->assertUnauthorized();
+  $this->postJson('/portal/admin/plan-slots',['slots'=>['select'=>1,'prime'=>2,'signature'=>3]])->assertUnauthorized();
   $this->postJson('/portal/admin/users/'.$u->id.'/classification',['classification'=>'dummy','secret_key'=>str_repeat('x',32),'request_id'=>(string)Str::uuid()])->assertUnauthorized();
   $this->postJson('/portal/admin/users/'.$u->id.'/referral-preview',['preview_type'=>'special'])->assertUnauthorized();
   $this->postJson('/portal/admin/users/'.$u->id.'/label',['label'=>'VIP'])->assertUnauthorized();
@@ -34,11 +35,37 @@ class AdminWorkflowTest extends TestCase
   $this->postJson('/portal/admin/users/'.$u->id.'/home-screen-bonus')->assertUnauthorized();
   $this->postJson('/portal/admin/users/'.$u->id.'/transactions/'.(string)Str::uuid().'/mark-home-screen-bonus')->assertUnauthorized();
   $this->actingAs($u);foreach($urls as $url)$this->getJson($url)->assertForbidden();$this->getJson('/portal/admin/users/999999')->assertForbidden();$this->review($r)->assertForbidden();
+  $this->postJson('/portal/admin/plan-slots',['slots'=>['select'=>1,'prime'=>2,'signature'=>3]])->assertForbidden();
   $this->postJson('/portal/admin/users/'.$u->id.'/label',['label'=>'VIP'])->assertForbidden();
   $this->postJson('/portal/admin/users/'.$u->id.'/contract-agreement',['contract_agreement_url'=>$agreementUrl])->assertForbidden();
   $this->postJson('/portal/admin/users/'.$u->id.'/home-screen-bonus')->assertForbidden();
   $this->postJson('/portal/admin/users/'.$u->id.'/transactions/'.(string)Str::uuid().'/mark-home-screen-bonus')->assertForbidden();
   $this->send($u,'funds',['is_admin'=>true])->assertForbidden();$this->send($u,'plans',['plan'=>'select','is_admin'=>true])->assertForbidden();$this->assertDatabaseCount('admin_actions',0);
+ }
+ public function test_admin_can_update_remaining_slots_for_each_investment_plan(): void {
+  $admin=$this->member(true);$this->actingAs($admin);
+  DB::table('investment_plan_slots')->where('plan','select')->update(['consumed_slots'=>7]);
+  $this->getJson('/portal/admin/overview')->assertOk()->assertJsonPath('plan_slots.select',39);
+
+  $this->postJson('/portal/admin/plan-slots',['slots'=>['select'=>'12','prime'=>'0','signature'=>'400']])
+   ->assertOk()->assertJsonPath('message','Plan slot counts updated.')
+   ->assertJsonPath('plan_slots.select',12)->assertJsonPath('plan_slots.prime',0)->assertJsonPath('plan_slots.signature',400);
+  $this->assertDatabaseHas('investment_plan_slots',['plan'=>'select','remaining_slots'=>12,'consumed_slots'=>7]);
+  $this->assertDatabaseHas('investment_plan_slots',['plan'=>'prime','remaining_slots'=>0]);
+  $this->assertDatabaseHas('investment_plan_slots',['plan'=>'signature','remaining_slots'=>400]);
+  $this->assertDatabaseHas('admin_actions',['actor_id'=>$admin->id,'user_id'=>null,'action'=>'plan_slots_updated']);
+  $this->getJson('/portal/admin/audit')->assertOk()->assertJsonPath('items.0.action','plan_slots_updated')->assertJsonPath('items.0.user',null);
+
+  $this->postJson('/portal/admin/plan-slots',['slots'=>['select'=>12,'prime'=>0,'signature'=>400]])
+   ->assertOk()->assertJsonPath('message','Plan slot counts are unchanged.');
+  $this->assertDatabaseCount('admin_actions',1);
+ }
+ public function test_admin_plan_slot_updates_reject_missing_unknown_and_negative_values(): void {
+  $admin=$this->member(true);$this->actingAs($admin);$url='/portal/admin/plan-slots';
+  $this->postJson($url,['slots'=>['select'=>1,'prime'=>2]])->assertUnprocessable()->assertJsonValidationErrors('slots.signature');
+  $this->postJson($url,['slots'=>['select'=>1,'prime'=>2,'signature'=>3,'unknown'=>4]])->assertUnprocessable()->assertJsonValidationErrors('slots');
+  $this->postJson($url,['slots'=>['select'=>-1,'prime'=>2,'signature'=>3]])->assertUnprocessable()->assertJsonValidationErrors('slots.select');
+  $this->assertDatabaseCount('admin_actions',0);
  }
  public function test_admin_assigns_one_referral_preview_type_per_member(): void {
   $member=$this->member();$referralCode=$member->referral_code;$admin=$this->member(true);$this->actingAs($admin);

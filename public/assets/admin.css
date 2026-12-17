@@ -13,6 +13,8 @@
 .admin-content .page-heading h1{overflow-wrap:anywhere}.admin-workspace .icon-btn{min-height:40px;min-width:40px}
 @media(max-width:360px){.admin-stats,.admin-member-balances{grid-template-columns:minmax(0,1fr)}.admin-stat{min-height:125px}.admin-stat-dark>strong{font-size:24px}}
 .admin-table .admin-request-total td{background:#fff8e6;border-top:1px solid #e8dec6;color:#695536}
+.admin-plan-slot-panel{display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px 24px;padding:24px;margin:0 0 30px}.admin-plan-slot-panel h2{font-size:16px;color:#705a35}.admin-plan-slot-panel p{font-size:11px;color:#a18f6e;line-height:1.7;margin-top:6px}.admin-plan-slot-counts{display:flex;flex-wrap:wrap;gap:10px 18px}.admin-plan-slot-counts span{display:grid;gap:4px;font-size:10px;color:#a18f6e}.admin-plan-slot-counts strong{font-family:var(--heading);font-size:18px;color:#80643b}.admin-plan-slot-fields{display:grid;gap:8px}.modal #admin-plan-slots-form label{display:block;margin-bottom:8px;font-size:12px;color:#8f7243}.modal #admin-plan-slots-form input{width:100%;min-height:42px;padding:12px 13px;border:1px solid #e2d4b6;border-radius:7px;background:#fffdf8;color:#745b35;font:12px var(--font)}.modal #admin-plan-slots-form .btn{display:flex;width:100%;justify-content:center;margin-top:16px}
+@media(max-width:600px){.admin-plan-slot-panel{grid-template-columns:1fr;padding:20px}.admin-plan-slot-panel>.btn{width:100%;justify-content:center}}
 
 /* Login remains visible while unavailable services cannot collect credentials. */
 .auth-fields{border:0;padding:0;margin:0;min-width:0}

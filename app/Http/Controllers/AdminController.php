@@ -23,7 +23,48 @@ class AdminController extends Controller
             'wallet_total' => (int) $memberWallets()->sum('balance_cents'), 'held_total' => (int) $memberWallets()->sum('held_cents'),
             'invested_total' => (int) $memberWallets()->sum('invested_cents'),
         ], 'requests' => $memberRequests()->with('user:id,name,email')->where('status', 'pending')->where('test_only', false)->oldest('id')->limit(8)->get()->map(fn ($r) => $this->requestData($r)),
-            'financial_operations_enabled' => (bool) config('portal.financial_operations_enabled')]);
+            'financial_operations_enabled' => (bool) config('portal.financial_operations_enabled'),
+            'plan_slots' => app(InvestmentPlanSlotService::class)->remaining()]);
+    }
+    public function updatePlanSlots(Request $request): JsonResponse
+    {
+        $planIds = array_keys(config('portal.plans', []));
+        $input = $request->validate([
+            'slots' => ['required', 'array:'.implode(',', $planIds)],
+            ...array_combine(
+                array_map(static fn (string $plan): string => 'slots.'.$plan, $planIds),
+                array_fill(0, count($planIds), ['required', 'integer', 'min:0', 'max:4294967295'])
+            ),
+        ]);
+
+        $inventory = DB::transaction(function () use ($request, $input): array {
+            $inventory = app(InvestmentPlanSlotService::class)->setRemaining($input['slots']);
+            if ($inventory['before'] !== $inventory['remaining']) {
+                AdminAction::create([
+                    'reference' => (string) Str::uuid(),
+                    'actor_id' => $request->user()->id,
+                    'user_id' => null,
+                    'request_id' => (string) Str::uuid(),
+                    'request_fingerprint' => hash('sha256', 'plan-slots-updated|'.json_encode($inventory['remaining'], JSON_THROW_ON_ERROR)),
+                    'action' => 'plan_slots_updated',
+                    'amount_cents' => 0,
+                    'note' => 'Updated remaining investment plan slots.',
+                    'metadata' => [
+                        'before' => $inventory['before'],
+                        'after' => $inventory['remaining'],
+                    ],
+                ]);
+            }
+
+            return $inventory;
+        });
+
+        return response()->json([
+            'message' => $inventory['before'] === $inventory['remaining']
+                ? 'Plan slot counts are unchanged.'
+                : 'Plan slot counts updated.',
+            'plan_slots' => $inventory['remaining'],
+        ]);
     }
     public function users(Request $request): JsonResponse
     {
