@@ -209,6 +209,9 @@ class ReferralSystemTest extends TestCase
         $this->assertSame(25000, $this->actingAs($referrer)->getJson('/portal/state')
             ->assertOk()
             ->json('wallet.referral_earnings'));
+        $this->actingAs($admin)->getJson('/portal/admin/users/'.$referrer->id)
+            ->assertOk()
+            ->assertJsonPath('wallet.referral_earnings', 25000);
 
         $this->actingAs($admin)->postJson($url, $payload)->assertOk();
 
