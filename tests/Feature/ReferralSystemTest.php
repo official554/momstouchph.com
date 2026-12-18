@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{User, Wallet, WalletTransaction};
+use App\Models\{AdminAction, User, Wallet, WalletTransaction};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -172,6 +172,106 @@ class ReferralSystemTest extends TestCase
             ->assertOk()
             ->assertJsonPath('wallet.referral_earnings', 50001)
             ->assertJsonPath('transactions.0.type', 'referral_bonus');
+    }
+
+    public function test_referrer_receives_five_percent_when_admin_assigns_a_plan_once(): void
+    {
+        $referrer = User::factory()->create(['name' => 'Referring Member']);
+        Wallet::create(['user_id' => $referrer->id]);
+        $member = User::factory()->create(['name' => 'Referred Member']);
+        $member->referrer()->associate($referrer);
+        $member->save();
+        Wallet::create(['user_id' => $member->id]);
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        Wallet::create(['user_id' => $admin->id]);
+
+        $requestId = (string) Str::uuid();
+        $payload = [
+            'amount' => '5000',
+            'plan' => 'select',
+            'note' => 'Assign referred member plan',
+            'request_id' => $requestId,
+        ];
+        $url = '/portal/admin/users/'.$member->id.'/plans';
+
+        $this->actingAs($admin)->postJson($url, $payload)
+            ->assertOk()
+            ->assertJsonPath('member.investments.0.status', 'active');
+
+        $this->assertSame(25000, Wallet::where('user_id', $referrer->id)->value('balance_cents'));
+        $this->assertDatabaseHas('wallet_transactions', [
+            'user_id' => $referrer->id,
+            'type' => 'referral_bonus',
+            'amount_cents' => 25000,
+            'status' => 'completed',
+        ]);
+        $this->assertSame(25000, $this->actingAs($referrer)->getJson('/portal/state')
+            ->assertOk()
+            ->json('wallet.referral_earnings'));
+
+        $this->actingAs($admin)->postJson($url, $payload)->assertOk();
+
+        $this->assertSame(25000, Wallet::where('user_id', $referrer->id)->value('balance_cents'));
+        $this->assertSame(1, WalletTransaction::where('user_id', $referrer->id)
+            ->where('type', 'referral_bonus')
+            ->count());
+    }
+
+    public function test_referral_incentive_backfill_is_dry_run_by_default_and_idempotent_when_applied(): void
+    {
+        $referrer = User::factory()->create(['name' => 'Referring Member']);
+        Wallet::create(['user_id' => $referrer->id]);
+        $member = User::factory()->create(['name' => 'Referred Member']);
+        $member->referrer()->associate($referrer);
+        $member->save();
+        Wallet::create(['user_id' => $member->id]);
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        Wallet::create(['user_id' => $admin->id]);
+        $requestId = (string) Str::uuid();
+        $fingerprint = hash('sha256', 'plan_assigned|'.$member->id.'|500000|select|Legacy plan assignment');
+
+        AdminAction::create([
+            'reference' => (string) Str::uuid(),
+            'actor_id' => $admin->id,
+            'user_id' => $member->id,
+            'request_id' => $requestId,
+            'request_fingerprint' => $fingerprint,
+            'action' => 'plan_assigned',
+            'amount_cents' => 500000,
+            'note' => 'Legacy plan assignment',
+            'metadata' => ['plan' => 'select', 'plan_name' => 'Mom’s Select'],
+        ]);
+        WalletTransaction::create([
+            'reference' => (string) Str::uuid(),
+            'user_id' => $member->id,
+            'request_id' => $requestId,
+            'request_fingerprint' => $fingerprint,
+            'type' => 'plan_grant',
+            'description' => 'Mom’s Select assigned by admin',
+            'amount_cents' => 500000,
+            'balance_after_cents' => 0,
+            'status' => 'completed',
+        ]);
+
+        $this->artisan('portal:backfill-referral-incentives')
+            ->expectsOutputToContain('Dry run: 1 missing referral incentive(s)')
+            ->assertExitCode(0);
+        $this->assertSame(0, Wallet::where('user_id', $referrer->id)->value('balance_cents'));
+        $this->assertDatabaseCount('wallet_transactions', 1);
+
+        $this->artisan('portal:backfill-referral-incentives', ['--apply' => true])
+            ->expectsOutputToContain('Credited 1 missing referral incentive(s).')
+            ->assertExitCode(0);
+        $this->assertSame(25000, Wallet::where('user_id', $referrer->id)->value('balance_cents'));
+        $this->assertDatabaseCount('wallet_transactions', 2);
+
+        $this->artisan('portal:backfill-referral-incentives', ['--apply' => true])
+            ->expectsOutputToContain('Credited 0 missing referral incentive(s).')
+            ->assertExitCode(0);
+        $this->assertSame(25000, Wallet::where('user_id', $referrer->id)->value('balance_cents'));
+        $this->assertDatabaseCount('wallet_transactions', 2);
     }
 
     public function test_failed_investment_does_not_credit_a_referral_incentive(): void

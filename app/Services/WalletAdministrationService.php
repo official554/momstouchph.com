@@ -54,6 +54,9 @@ class WalletAdministrationService
                 'request_id' => $requestId, 'request_fingerprint' => $fingerprint, 'type' => $details ? 'plan_grant' : 'deposit',
                 'description' => $details ? $details['name'].' assigned by admin' : 'Funds sent by admin',
                 'amount_cents' => $cents, 'balance_after_cents' => $wallet->balance_cents, 'status' => 'completed']);
+            if ($details) {
+                app(ReferralIncentiveService::class)->credit($member, $cents, $details['name'], $requestId);
+            }
             AdminAction::create(['reference' => (string) Str::uuid(), 'actor_id' => $actor->id, 'user_id' => $member->id,
                 'request_id' => $requestId, 'request_fingerprint' => $fingerprint, 'action' => $action,
                 'amount_cents' => $cents, 'note' => $note, 'metadata' => $details ? ['plan' => $plan,
@@ -79,11 +82,20 @@ class WalletAdministrationService
             $details ? 'Package assigned to member' : 'Funds sent to member'
         );
 
-        return $notifications->notify(
+        $memberNotificationQueued = $notifications->notify(
             $member->id,
             $message,
             $details ? '/investments' : '/wallet',
             $details ? 'Your investment plan is active' : 'Mom’s Touch account update'
         );
+
+        if ($details && $member->referrer_id) {
+            $notifications->notify(
+                $member->referrer_id,
+                'A 5% referral incentive was credited to your wallet.'
+            );
+        }
+
+        return $memberNotificationQueued;
     }
 }

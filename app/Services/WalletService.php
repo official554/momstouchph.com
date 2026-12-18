@@ -74,29 +74,13 @@ class WalletService
                 'status' => 'completed',
             ]);
 
-            if ($type === 'invest' && $user->referrer_id) {
-                $referralBonusCents = intdiv(
-                    $cents * config('portal.referral_incentive_basis_points') + 5000,
-                    10000
+            if ($type === 'invest') {
+                app(ReferralIncentiveService::class)->credit(
+                    $user,
+                    $cents,
+                    $planDetails['name'],
+                    $requestId
                 );
-
-                if ($referralBonusCents > 0) {
-                    $referrerWallet = Wallet::where('user_id', $user->referrer_id)->lockForUpdate()->firstOrFail();
-                    $referrerWallet->balance_cents += $referralBonusCents;
-                    $referrerWallet->save();
-
-                    WalletTransaction::create([
-                        'reference' => (string) Str::uuid(),
-                        'user_id' => $user->referrer_id,
-                        'request_id' => (string) Str::uuid(),
-                        'request_fingerprint' => hash('sha256', 'referral_bonus|'.$user->id.'|'.$requestId),
-                        'type' => 'referral_bonus',
-                        'description' => '5% referral incentive · '.$planDetails['name'].' allocation',
-                        'amount_cents' => $referralBonusCents,
-                        'balance_after_cents' => $referrerWallet->balance_cents,
-                        'status' => 'completed',
-                    ]);
-                }
             }
 
             return true;
