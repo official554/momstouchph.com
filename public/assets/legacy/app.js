@@ -383,6 +383,7 @@ async function handleRouteChange() {
   await loadGoogleOnboarding(token);
   if (token !== navSeq) return;
   transitionView($('#app'), render);
+  if (window.MetaPixel) window.MetaPixel.trackPageView();
 }
 function showPortalLoader(minimumMs = 0) {
   const loader = $('#portal-loader');
@@ -1863,6 +1864,9 @@ document.addEventListener('submit', async e => {
           endpoint = kind === 'register' ? 'register' : kind === 'google-register' ? 'google-register' : 'login';
         const result = await api(endpoint, 'POST', data);
         state = result;
+        if (isNewSignup && state.meta_pixel_complete_registration && window.MetaPixel) {
+          window.MetaPixel.trackRegistration();
+        }
         if (state.user) startPresenceHeartbeat();
         googleOnboardingProfile = null;
         if (state.user && !state.user.is_admin && !isNewSignup) (_window$MomsTouchInst2 = window.MomsTouchInstall) === null || _window$MomsTouchInst2 === void 0 || _window$MomsTouchInst2.showForUser(state.user.id);

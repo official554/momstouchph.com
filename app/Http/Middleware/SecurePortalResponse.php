@@ -17,10 +17,11 @@ class SecurePortalResponse
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
         $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
-        $scriptSources = "'self' 'nonce-{$nonce}'";
-        $connectSources = "'self'";
+        $scriptSources = "'self' 'nonce-{$nonce}' https://connect.facebook.net";
+        $connectSources = "'self' https://connect.facebook.net https://www.facebook.com";
         $frameSources = "'self'";
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src {$scriptSources}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src {$connectSources}; frame-src {$frameSources}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+        $imageSources = "'self' data: https://www.facebook.com";
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src {$scriptSources}; style-src 'self' 'unsafe-inline'; img-src {$imageSources}; font-src 'self'; connect-src {$connectSources}; frame-src {$frameSources}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
         if (app()->environment('production') && $request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
         }

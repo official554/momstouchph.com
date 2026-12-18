@@ -7,6 +7,26 @@ use Tests\TestCase;
 class ProductionReadinessTest extends TestCase
 {
     use RefreshDatabase;
+    public function test_meta_pixel_is_disabled_outside_production(): void
+    {
+        config([
+            'meta-pixel.pixel_id' => '1156156280634668',
+            'meta-pixel.enabled' => true,
+        ]);
+
+        $this->get('/')->assertOk()->assertDontSee('meta-pixel.js', false);
+    }
+
+    public function test_meta_pixel_is_present_in_production_only_after_configuration(): void
+    {
+        config([
+            'meta-pixel.pixel_id' => '1156156280634668',
+            'meta-pixel.enabled' => true,
+        ]);
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $this->get('/')->assertOk()->assertSee('meta-pixel.js', false);
+    }
     public function test_privacy_policy_page_is_available(): void
     {
         $this->get('/privacy-policy')

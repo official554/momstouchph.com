@@ -1,0 +1,66 @@
+#meta-pixel-consent {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2147483000;
+  width: min(420px, calc(100vw - 36px));
+  font-family: inherit;
+}
+
+.meta-pixel-consent-card {
+  background: #fff;
+  border: 1px solid rgba(52, 59, 72, .16);
+  border-radius: 16px;
+  box-shadow: 0 14px 40px rgba(31, 41, 55, .18);
+  padding: 16px;
+  color: #343b48;
+}
+
+.meta-pixel-consent-card strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #22262f;
+}
+
+.meta-pixel-consent-card p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.meta-pixel-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.meta-pixel-consent-actions button {
+  min-height: 38px;
+  border: 1px solid #d8dde6;
+  border-radius: 9px;
+  background: #fff;
+  color: #343b48;
+  padding: 8px 12px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.meta-pixel-consent-actions .meta-pixel-consent-primary {
+  border-color: #f4ad19;
+  background: #f4ad19;
+  color: #2d260f;
+}
+
+@media (max-width: 640px) {
+  #meta-pixel-consent {
+    right: 10px;
+    bottom: 10px;
+    width: calc(100vw - 20px);
+  }
+
+  .meta-pixel-consent-actions button {
+    flex: 1 1 auto;
+  }
+}

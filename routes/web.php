@@ -61,6 +61,8 @@ Route::get('/moms-touch-philippines-menu-preview', function (\Illuminate\Http\Re
     if ($inlineScriptCount !== 1) {
         throw new \RuntimeException('The Philippines menu preview page must contain exactly one inline script.');
     }
+    $metaPixel = view('components.meta-pixel')->render();
+    $html = str_replace('</head>', $metaPixel.'</head>', $html);
 
     return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
 });

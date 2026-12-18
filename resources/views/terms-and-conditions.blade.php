@@ -31,6 +31,7 @@
     </style>
 </head>
 <body>
+    <x-meta-pixel />
     <main class="terms-page">
         <a class="terms-back" href="/dashboard">← Back to Mom’s Touch</a>
         <article class="terms-card">

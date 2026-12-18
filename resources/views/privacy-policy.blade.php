@@ -34,6 +34,7 @@
     </style>
 </head>
 <body>
+    <x-meta-pixel />
     <main class="privacy-page">
         <a class="privacy-back" href="/dashboard">← Back to Mom’s Touch</a>
         <article class="privacy-card">

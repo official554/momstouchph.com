@@ -262,7 +262,9 @@ class GoogleAuthController extends Controller
             'New user registered'
         );
 
-        return response()->json(app(PortalController::class)->payloadForUser($user));
+        $payload = app(PortalController::class)->payloadForUser($user);
+        $payload['meta_pixel_complete_registration'] = true;
+        return response()->json($payload);
     }
 
     private function configured(): bool

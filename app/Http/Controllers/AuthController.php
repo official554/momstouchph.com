@@ -129,7 +129,10 @@ class AuthController extends Controller
             'New user registered'
         );
 
-        return $portal->state($request);
+        $response = $portal->state($request);
+        $payload = $response->getData(true);
+        $payload['meta_pixel_complete_registration'] = true;
+        return response()->json($payload);
     }
 
     public function logout(Request $request): JsonResponse
