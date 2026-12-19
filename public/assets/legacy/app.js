@@ -984,10 +984,10 @@ function authPage(page) {
   const loginOptions = !register && !forgot ? `<div class="auth-options"><label class="remember-device"><input type="checkbox" name="remember_device" value="1" checked> Remember this device for 30 days</label><a href="/forgot-password">Forgot password?</a></div>` : '';
   const otpLogin = page === 'login' && isInstalledMobilePwa() ? `<div class="otp-login-panel" id="otp-login-panel" hidden><div class="otp-login-heading"><strong>Check your trusted device</strong><p>Approve the notification or enter the 6-digit code.</p></div><div class="otp-input-grid" aria-label="6-digit sign-in code">${Array.from({
     length: 6
-  }, (_, index) => `<input class="otp-digit" inputmode="numeric" autocomplete="${index === 0 ? 'one-time-code' : 'off'}" maxlength="1" aria-label="Digit ${index + 1}">`).join('')}</div><div class="form-message" role="status"></div><button class="btn btn-dark" type="button" data-action="otp-verify">Verify &amp; sign in ${I('arrow')}</button><button class="auth-otp-back" type="button" data-action="otp-back">Use password instead</button></div>` : '';
+  }, (_, index) => `<input class="otp-digit" inputmode="numeric" autocomplete="${index === 0 ? 'one-time-code' : 'off'}" maxlength="1" aria-label="Digit ${index + 1}">`).join('')}</div><div class="form-message" role="status"></div><button class="btn btn-dark" type="button" data-action="otp-verify">Verify &amp; sign in ${I('arrow')}</button></div>` : '';
   const rememberedAccountCard = rememberedAccount ? `<div class="remembered-account"><span class="remembered-avatar">${esc(rememberedAccount.email.slice(0, 1).toUpperCase())}</span><div><small>Signing in on this device as</small><strong>${esc(rememberedAccount.email)}</strong></div><button type="button" data-action="forget-account" aria-label="Use another account">Change</button></div>` : '';
   const emailField = googleSignup ? `<div class="field"><label for="auth-email">Verified Google email</label><input id="auth-email" value="${esc((googleOnboardingProfile === null || googleOnboardingProfile === void 0 ? void 0 : googleOnboardingProfile.email) || '')}" type="email" readonly><small>This address was verified by Google.</small></div>` : `<div class="field${rememberedAccount ? ' remembered-email-field' : ''}" ${rememberedAccount ? 'hidden' : ''}><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" value="${esc((rememberedAccount === null || rememberedAccount === void 0 ? void 0 : rememberedAccount.email) || '')}" placeholder="you@example.com" required autocomplete="${page === 'login' ? 'username' : 'email'}" maxlength="254"></div>`;
-  const authLinks = `${native ? `<div class="auth-alternate">${register || forgot ? `Already a member? <a href="/login${authDestination() === 'franchising' ? '?return=franchising' : ''}">Sign in</a>` : `${(_window$PORTAL_CONFIG5 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG5 !== void 0 && _window$PORTAL_CONFIG5.registration_enabled ? 'New around here?' : 'Registration is currently closed. Existing member?'} <a href="/${(_window$PORTAL_CONFIG6 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG6 !== void 0 && _window$PORTAL_CONFIG6.registration_enabled ? 'register' : 'login'}${authDestination() === 'franchising' ? '?return=franchising' : ''}">${(_window$PORTAL_CONFIG7 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG7 !== void 0 && _window$PORTAL_CONFIG7.registration_enabled ? 'Join the club' : 'Sign in'}</a>`}</div>` : ''}<footer class="auth-trust"><p><strong>Official and secure:</strong> <a href="https://momstouchph.com" target="_blank" rel="noopener noreferrer">momstouchph.com</a></p><div class="auth-trust-links"><a href="/privacy-policy">Privacy Notice</a><a href="/terms-and-conditions">Terms of Use</a><a href="mailto:official@momstouchph.com">official@momstouchph.com</a></div></footer>`;
+  const authLinks = `${native ? `<div class="auth-alternate">${register || forgot ? `Already a member? <a href="/login${authDestination() === 'franchising' ? '?return=franchising' : ''}">Sign in</a>` : `${(_window$PORTAL_CONFIG5 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG5 !== void 0 && _window$PORTAL_CONFIG5.registration_enabled ? 'New around here?' : 'Registration is currently closed. Existing member?'} <a href="/${(_window$PORTAL_CONFIG6 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG6 !== void 0 && _window$PORTAL_CONFIG6.registration_enabled ? 'register' : 'login'}${authDestination() === 'franchising' ? '?return=franchising' : ''}">${(_window$PORTAL_CONFIG7 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG7 !== void 0 && _window$PORTAL_CONFIG7.registration_enabled ? 'Join the club' : 'Sign in'}</a>`}</div>` : ''}`;
   const title = googleSignup ? 'Finish setting up.' : forgot ? 'A fresh start.' : register ? 'Make yourself at home.' : 'Welcome back.';
   const description = googleSignup ? 'Complete your member details to create your account.' : forgot ? 'We’ll help you get back to your member space.' : register ? 'A little something good, made just for you.' : 'Official member portal for Mom’s Touch Philippines members—manage your account, rewards, and member services.';
   const formKind = googleSignup ? 'google-register' : page;
@@ -1620,19 +1620,6 @@ document.addEventListener('click', async e => {
     }
     return;
   }
-  if (action === 'otp-back') {
-    var _document$getElementB2, _document$querySelect9, _document$querySelect0, _document$querySelect1, _document$querySelect10;
-    otpChallengeId = '';
-    pendingPushOtp = null;
-    clearPendingPushOtp();
-    document.querySelectorAll('.auth-content .otp-login-panel,.auth-content .otp-login-panel').forEach(panel => panel.hidden = true);
-    (_document$getElementB2 = document.getElementById('auth-email')) === null || _document$getElementB2 === void 0 || (_document$getElementB2 = _document$getElementB2.closest('.field')) === null || _document$getElementB2 === void 0 || _document$getElementB2.removeAttribute('hidden');
-    (_document$querySelect9 = document.querySelector('.auth-content .password-wrap')) === null || _document$querySelect9 === void 0 || (_document$querySelect9 = _document$querySelect9.closest('.field')) === null || _document$querySelect9 === void 0 || _document$querySelect9.removeAttribute('hidden');
-    (_document$querySelect0 = document.querySelector('.auth-options')) === null || _document$querySelect0 === void 0 || _document$querySelect0.removeAttribute('hidden');
-    (_document$querySelect1 = document.querySelector('.auth-push-button')) === null || _document$querySelect1 === void 0 || _document$querySelect1.removeAttribute('hidden');
-    (_document$querySelect10 = document.querySelector('.auth-password-submit')) === null || _document$querySelect10 === void 0 || _document$querySelect10.removeAttribute('hidden');
-    return;
-  }
   if (action === 'otp-verify') {
     if (!otpChallengeId) {
       toast('Request a new sign-in code first.');
@@ -1644,14 +1631,14 @@ document.addEventListener('click', async e => {
       return;
     }
     try {
-      var _document$getElementB3;
+      var _document$getElementB2;
       el.disabled = true;
       const result = await api('otp/verify', 'POST', {
         challenge_id: otpChallengeId,
         otp
       });
       state = result;
-      const otpEmail = (_document$getElementB3 = document.getElementById('auth-email')) === null || _document$getElementB3 === void 0 ? void 0 : _document$getElementB3.value;
+      const otpEmail = (_document$getElementB2 = document.getElementById('auth-email')) === null || _document$getElementB2 === void 0 ? void 0 : _document$getElementB2.value;
       if (otpEmail) rememberAccount(otpEmail);
       markPwaProcessActive();
       if (state.user) startPresenceHeartbeat();
@@ -2091,14 +2078,14 @@ document.addEventListener('submit', async e => {
         if (kind === 'login' && isInstalledMobilePwa()) data.challenge_otp = true;
         const result = await api(endpoint, 'POST', data);
         if (kind === 'login' && result.challenge_id) {
-          var _email$closest, _document$querySelect11, _document$querySelect12, _document$querySelect13, _document$querySelect14;
+          var _email$closest, _document$querySelect9, _document$querySelect0, _document$querySelect1, _document$querySelect10;
           otpChallengeId = result.challenge_id;
           const email = document.getElementById('auth-email');
           if (email) (_email$closest = email.closest('.field')) === null || _email$closest === void 0 || _email$closest.setAttribute('hidden', '');
-          (_document$querySelect11 = document.querySelector('.auth-content .password-wrap')) === null || _document$querySelect11 === void 0 || (_document$querySelect11 = _document$querySelect11.closest('.field')) === null || _document$querySelect11 === void 0 || _document$querySelect11.setAttribute('hidden', '');
-          (_document$querySelect12 = document.querySelector('.auth-options')) === null || _document$querySelect12 === void 0 || _document$querySelect12.setAttribute('hidden', '');
-          (_document$querySelect13 = document.querySelector('.auth-push-button')) === null || _document$querySelect13 === void 0 || _document$querySelect13.setAttribute('hidden', '');
-          (_document$querySelect14 = document.querySelector('.auth-password-submit')) === null || _document$querySelect14 === void 0 || _document$querySelect14.setAttribute('hidden', '');
+          (_document$querySelect9 = document.querySelector('.auth-content .password-wrap')) === null || _document$querySelect9 === void 0 || (_document$querySelect9 = _document$querySelect9.closest('.field')) === null || _document$querySelect9 === void 0 || _document$querySelect9.setAttribute('hidden', '');
+          (_document$querySelect0 = document.querySelector('.auth-options')) === null || _document$querySelect0 === void 0 || _document$querySelect0.setAttribute('hidden', '');
+          (_document$querySelect1 = document.querySelector('.auth-push-button')) === null || _document$querySelect1 === void 0 || _document$querySelect1.setAttribute('hidden', '');
+          (_document$querySelect10 = document.querySelector('.auth-password-submit')) === null || _document$querySelect10 === void 0 || _document$querySelect10.setAttribute('hidden', '');
           const panel = document.getElementById('otp-login-panel');
           if (panel) {
             var _panel$querySelector3;

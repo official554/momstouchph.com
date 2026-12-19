@@ -480,13 +480,12 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
 .auth-divider::before,.auth-divider::after{content:'';height:1px;flex:1;background:#ece6df}
 .auth-push-button{width:100%;margin-bottom:4px;border:1px solid #dfd4c3!important;background:#fff!important;color:#4a3525!important;box-shadow:none!important}
 .auth-push-button svg{width:17px;height:17px;margin-left:7px}
-.otp-login-panel{margin-top:8px}
+.otp-login-panel{margin-top:14px}
 .otp-login-heading strong{display:block;font-size:14px}
-.otp-login-heading p{margin:5px 0 14px;color:#77717b;font-size:12px;line-height:1.5}
-.otp-input-grid{display:grid;grid-template-columns:repeat(6,minmax(38px,1fr));gap:7px}
+.otp-login-heading p{margin:5px 0 18px;color:#77717b;font-size:12px;line-height:1.5}
+.otp-input-grid{display:grid;grid-template-columns:repeat(6,minmax(38px,1fr));gap:7px;margin-bottom:18px}
 .otp-input-grid .otp-digit{min-width:0;width:100%;height:52px;padding:0!important;text-align:center;font-size:22px!important;font-weight:800}
-.otp-login-panel>.btn{width:100%;margin-top:4px}
-.auth-otp-back{display:block;margin:12px auto 0;padding:7px;border:0;background:none;color:#946006;font-size:12px;font-weight:700;cursor:pointer}
+.otp-login-panel>.btn{width:100%;margin-top:8px}
 .auth-content .btn{min-height:50px;padding:14px 18px;border-radius:12px;box-shadow:0 3px 0 rgba(34,30,23,.12),0 9px 18px rgba(48,43,36,.14);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
 .auth-content .btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 5px 0 rgba(34,30,23,.12),0 13px 22px rgba(48,43,36,.17);filter:brightness(1.03)}
 .auth-content .btn:not(:disabled):active{transform:translateY(1px);box-shadow:0 1px 3px rgba(48,43,36,.15)}
