@@ -2027,22 +2027,41 @@ document.addEventListener('submit', async e => {
         });
         errorIn(form, 'If an account exists for this email, a password reset link has been requested.', true);
       } else {
-        var _window$MomsTouchInst2;
-        const isNewSignup = kind === 'register' || kind === 'google-register',
-          endpoint = kind === 'register' ? 'register' : kind === 'google-register' ? 'google-register' : 'login';
+        const isNewSignup = kind === 'register' || kind === 'google-register';
+        const endpoint = kind === 'register' ? 'register' : kind === 'google-register' ? 'google-register' : 'login';
+        if (kind === 'login' && isInstalledMobilePwa()) data.challenge_otp = true;
         const result = await api(endpoint, 'POST', data);
-        state = result;
-        if (kind === 'login') {
-          if (data.remember_device === '1') rememberAccount(data.email);else forgetRememberedAccount();
-        }
-        if (state.user) startPresenceHeartbeat();
-        googleOnboardingProfile = null;
-        if (state.user && !state.user.is_admin && !isNewSignup) (_window$MomsTouchInst2 = window.MomsTouchInstall) === null || _window$MomsTouchInst2 === void 0 || _window$MomsTouchInst2.showForUser(state.user.id);
-        go(isPortalAdmin() ? 'admin' : authDestination());
-        toast(isPortalAdmin() ? 'Welcome to administration.' : 'Welcome to your member space.');
-        if (isNewSignup && state.user && !state.user.is_admin) window.setTimeout(openHomeScreenBonusWelcome, 500);else if (state.user && !state.user.is_admin) {
-          window.setTimeout(() => maybeShowDailyPromotionPopup(), 700);
-          window.setTimeout(() => maybeShowHomeScreenNotificationPrompt(), 700);
+        if (kind === 'login' && result.challenge_id) {
+          var _email$closest, _document$querySelect11, _document$querySelect12, _document$querySelect13, _document$querySelect14;
+          otpChallengeId = result.challenge_id;
+          const email = document.getElementById('auth-email');
+          if (email) (_email$closest = email.closest('.field')) === null || _email$closest === void 0 || _email$closest.setAttribute('hidden', '');
+          (_document$querySelect11 = document.querySelector('.auth-content .password-wrap')) === null || _document$querySelect11 === void 0 || (_document$querySelect11 = _document$querySelect11.closest('.field')) === null || _document$querySelect11 === void 0 || _document$querySelect11.setAttribute('hidden', '');
+          (_document$querySelect12 = document.querySelector('.auth-options')) === null || _document$querySelect12 === void 0 || _document$querySelect12.setAttribute('hidden', '');
+          (_document$querySelect13 = document.querySelector('.auth-push-button')) === null || _document$querySelect13 === void 0 || _document$querySelect13.setAttribute('hidden', '');
+          (_document$querySelect14 = document.querySelector('.auth-password-submit')) === null || _document$querySelect14 === void 0 || _document$querySelect14.setAttribute('hidden', '');
+          const panel = document.getElementById('otp-login-panel');
+          if (panel) {
+            var _panel$querySelector2;
+            panel.hidden = false;
+            (_panel$querySelector2 = panel.querySelector('.otp-digit')) === null || _panel$querySelector2 === void 0 || _panel$querySelector2.focus();
+          }
+          toast(result.message);
+        } else {
+          var _window$MomsTouchInst2;
+          state = result;
+          if (kind === 'login') {
+            if (data.remember_device === '1') rememberAccount(data.email);else forgetRememberedAccount();
+          }
+          if (state.user) startPresenceHeartbeat();
+          googleOnboardingProfile = null;
+          if (state.user && !state.user.is_admin && !isNewSignup) (_window$MomsTouchInst2 = window.MomsTouchInstall) === null || _window$MomsTouchInst2 === void 0 || _window$MomsTouchInst2.showForUser(state.user.id);
+          go(isPortalAdmin() ? 'admin' : authDestination());
+          toast(isPortalAdmin() ? 'Welcome to administration.' : 'Welcome to your member space.');
+          if (isNewSignup && state.user && !state.user.is_admin) window.setTimeout(openHomeScreenBonusWelcome, 500);else if (state.user && !state.user.is_admin) {
+            window.setTimeout(() => maybeShowDailyPromotionPopup(), 700);
+            window.setTimeout(() => maybeShowHomeScreenNotificationPrompt(), 700);
+          }
         }
       }
     }

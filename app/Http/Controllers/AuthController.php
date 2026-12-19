@@ -111,7 +111,8 @@ class AuthController extends Controller
         }
 
         Cache::forget($cacheKey);
-        Auth::login($user);
+        $rememberDevice = (bool) ($challenge['remember_device'] ?? true);
+        Auth::login($user, $rememberDevice);
         $request->session()->regenerate();
         $request->session()->put('authenticated_at', now()->timestamp);
         $request->session()->put('remembered_until', now()->addDays(30)->timestamp);
@@ -127,9 +128,12 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string', 'max:128'],
             'remember_device' => ['sometimes', 'boolean'],
+            'challenge_otp' => ['sometimes', 'boolean'],
         ]);
         $rememberDevice = (bool) ($credentials['remember_device'] ?? true);
+        $challengeOtp = (bool) ($credentials['challenge_otp'] ?? false);
         unset($credentials['remember_device']);
+        unset($credentials['challenge_otp']);
         $email = (string) $credentials['email'];
         $accountKey = 'portal-login-account:' . sha1($email);
         $ipKey = 'portal-login-ip:' . sha1((string) $request->ip());
@@ -141,7 +145,7 @@ class AuthController extends Controller
             return $this->loginThrottleResponse($ipKey);
         }
 
-        if (!Auth::attempt($credentials, $rememberDevice)) {
+        if (!Auth::validate($credentials)) {
             RateLimiter::hit($accountKey, 60);
             if (RateLimiter::attempts($accountKey) >= 5) {
                 RateLimiter::clear($accountKey);
@@ -154,6 +158,44 @@ class AuthController extends Controller
         }
         RateLimiter::clear($accountKey);
         $user = $request->user();
+        if (! $user instanceof User) {
+            $user = User::where('email', $email)->first();
+        }
+
+        if ($challengeOtp
+            && $user instanceof User
+            && ! $user->is_admin
+            && $user->pushSubscriptions()->exists()) {
+            $otp = (string) random_int(100000, 999999);
+            $challengeId = Str::random(64);
+            Cache::put('portal:otp:'.hash('sha256', $challengeId), [
+                'user_id' => $user->id,
+                'email' => $email,
+                'otp_hash' => Hash::make($otp),
+                'attempts' => 0,
+                'remember_device' => $rememberDevice,
+            ], now()->addMinutes(5));
+
+            app(WebPushNotificationService::class)->notify(
+                $user->id,
+                'Your Mom’s Touch sign-in code is '.$otp.'. It expires in 5 minutes.',
+                '/login',
+                'Mom’s Touch sign-in',
+                false,
+                null,
+                null,
+                $challengeId,
+                $otp,
+            );
+
+            return response()->json([
+                'challenge_id' => $challengeId,
+                'expires_in' => 300,
+                'message' => 'Push approval sent. Check your trusted device.',
+            ]);
+        }
+
+        Auth::login($user, $rememberDevice);
         $request->session()->regenerate();
         $request->session()->put('authenticated_at', now()->timestamp);
         if ($rememberDevice) {

@@ -823,7 +823,40 @@ if(form.id==='auth-form'){
  if(!native)throw new Error('Sign-in is temporarily unavailable. Please check back soon.');
  const kind=form.dataset.kind;
  if(kind==='forgot'){await api('forgot-password','POST',{email:data.email});errorIn(form,'If an account exists for this email, a password reset link has been requested.',true);}
- else{const isNewSignup=kind==='register'||kind==='google-register',endpoint=kind==='register'?'register':kind==='google-register'?'google-register':'login';const result=await api(endpoint,'POST',data);state=result;if(kind==='login'){if(data.remember_device==='1')rememberAccount(data.email);else forgetRememberedAccount();}if(state.user)startPresenceHeartbeat();googleOnboardingProfile=null;if(state.user&&!state.user.is_admin&&!isNewSignup)window.MomsTouchInstall?.showForUser(state.user.id);go(isPortalAdmin()?'admin':authDestination());toast(isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');if(isNewSignup&&state.user&&!state.user.is_admin)window.setTimeout(openHomeScreenBonusWelcome,500);else if(state.user&&!state.user.is_admin){window.setTimeout(()=>maybeShowDailyPromotionPopup(),700);window.setTimeout(()=>maybeShowHomeScreenNotificationPrompt(),700);}}
+ else{
+  const isNewSignup=kind==='register'||kind==='google-register';
+  const endpoint=kind==='register'?'register':kind==='google-register'?'google-register':'login';
+  if(kind==='login'&&isInstalledMobilePwa())data.challenge_otp=true;
+  const result=await api(endpoint,'POST',data);
+  if(kind==='login'&&result.challenge_id){
+   otpChallengeId=result.challenge_id;
+   const email=document.getElementById('auth-email');
+   if(email)email.closest('.field')?.setAttribute('hidden','');
+   document.querySelector('.auth-content .password-wrap')?.closest('.field')?.setAttribute('hidden','');
+   document.querySelector('.auth-options')?.setAttribute('hidden','');
+   document.querySelector('.auth-push-button')?.setAttribute('hidden','');
+   document.querySelector('.auth-password-submit')?.setAttribute('hidden','');
+   const panel=document.getElementById('otp-login-panel');
+   if(panel){panel.hidden=false;panel.querySelector('.otp-digit')?.focus();}
+   toast(result.message);
+  }else{
+   state=result;
+   if(kind==='login'){
+    if(data.remember_device==='1')rememberAccount(data.email);
+    else forgetRememberedAccount();
+   }
+   if(state.user)startPresenceHeartbeat();
+   googleOnboardingProfile=null;
+   if(state.user&&!state.user.is_admin&&!isNewSignup)window.MomsTouchInstall?.showForUser(state.user.id);
+   go(isPortalAdmin()?'admin':authDestination());
+   toast(isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');
+   if(isNewSignup&&state.user&&!state.user.is_admin)window.setTimeout(openHomeScreenBonusWelcome,500);
+   else if(state.user&&!state.user.is_admin){
+    window.setTimeout(()=>maybeShowDailyPromotionPopup(),700);
+    window.setTimeout(()=>maybeShowHomeScreenNotificationPrompt(),700);
+   }
+  }
+ }
 }
 }catch(err){errorIn(form,err.message);}finally{isLoading=false;if(submit.isConnected)setButtonLoading(submit,false);}});
 document.addEventListener('keydown',e=>{if(!currentModal)return;if(e.key==='Escape'){if(isLoading&&pendingDeposit?.bank)return;pendingDeposit=null;closeModal();return;}if(e.key==='Tab'){const elements=[...$('.modal').querySelectorAll('button,a,input,select,textarea,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length&&!x.closest('[hidden]'));const first=elements[0],last=elements[elements.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('.modal'))){e.preventDefault();last?.focus();}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===$('.modal'))){e.preventDefault();first?.focus();}}});

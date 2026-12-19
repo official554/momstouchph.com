@@ -34,6 +34,49 @@ class OtpLoginTest extends TestCase
         $this->assertGreaterThanOrEqual(now()->addDays(29)->timestamp, $rememberedUntil);
     }
 
+    public function test_password_login_first_creates_push_challenge_before_authentication(): void
+    {
+        $member = User::factory()->create([
+            'email' => 'password-push@example.test',
+            'password' => bcrypt('ValidPassword123'),
+        ]);
+        Wallet::create(['user_id' => $member->id]);
+        PushSubscription::create([
+            'user_id' => $member->id,
+            'endpoint_hash' => hash('sha256', 'https://example.test/push/password-flow'),
+            'endpoint' => 'https://example.test/push/password-flow',
+            'public_key' => str_repeat('E', 87),
+            'auth_token' => str_repeat('F', 22),
+            'content_encoding' => 'aes128gcm',
+        ]);
+
+        $response = $this->postJson('/portal/login', [
+            'email' => 'password-push@example.test',
+            'password' => 'ValidPassword123',
+            'remember_device' => true,
+            'challenge_otp' => true,
+        ]);
+
+        $response->assertOk()->assertJsonStructure(['challenge_id', 'expires_in', 'message']);
+        $this->assertGuest();
+
+        $challengeId = $response->json('challenge_id');
+        $cacheKey = 'portal:otp:'.hash('sha256', $challengeId);
+        $challenge = Cache::get($cacheKey);
+        $this->assertIsArray($challenge);
+        $this->assertTrue($challenge['remember_device']);
+
+        $challenge['otp_hash'] = Hash::make('654321');
+        Cache::put($cacheKey, $challenge, now()->addMinutes(5));
+
+        $this->postJson('/portal/otp/verify', [
+            'challenge_id' => $challengeId,
+            'otp' => '654321',
+        ])->assertOk()->assertJsonPath('user.email', 'password-push@example.test');
+
+        $this->assertAuthenticatedAs($member);
+    }
+
     public function test_registered_member_can_request_and_verify_push_sign_in_code(): void
     {
         $member = User::factory()->create([
