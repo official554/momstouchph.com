@@ -115,4 +115,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(MemberCertificate::class);
     }
+
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
 }

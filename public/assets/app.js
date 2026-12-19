@@ -24,6 +24,7 @@ for(const key of ['mt-preview','mt-admin-preview']){try{sessionStorage.removeIte
 let state=seed();
 state.franchise_applications??=[];
 let splashLoginPending=false,splashPortalReady=false,splashVideoEnded=false,splashTransitionStarted=false;
+let otpChallengeId='';
 let eventTab='ongoing',menuFilter='All',activityFilter='all';let featuredEventIndex=events.findIndex(event=>event.id===1),featuredEventPaused=false,featuredEventTimer=null;let portalLoaderHideTimer=null,portalLoaderVideoWatchdog=null,portalLoaderStartedAt=null,portalLoaderMinimumMs=0,googleLoginPromptTimer=null;let isLoading=false;let modalReturnFocus=null;let modalAnimationSeq=0;let currentModal='';let toastTimer;let pendingDeposit=null;let googleOnboardingProfile=null,googleOnboardingError=null,notificationPromptedUser=null;
 window.PORTAL_BANK_LABELS={landbank:'Landbank',bpi:'BPI',security_bank:'Security Bank',palawan_pay:'Palawan Pay'};
 const depositBankLabels=window.PORTAL_BANK_LABELS;
@@ -32,7 +33,26 @@ const depositBankLogos={landbank:'/assets/landbank-logo.svg?v=20261125-bank-logo
 const nav=[['dashboard','grid','Overview'],['wallet','wallet','My wallet'],['investments','trend','Investments'],['events','events','Events & Promotions'],['franchising','store','Franchising'],['menu','burger','Our menu'],['account','user','My account']];
 const appRoutes=[...nav.map(n=>n[0]),'login','register','forgot-password','google-onboarding','admin'];
 let navSeq=0;
+const rememberedAccountKey='moms-touch-remembered-account-v1';
+function getRememberedAccount(){
+ try{
+  const record=JSON.parse(localStorage.getItem(rememberedAccountKey)||'null');
+  if(!record||typeof record.email!=='string'||typeof record.expiresAt!=='number'||record.expiresAt<Date.now())return null;
+  return record;
+ }catch{return null;}
+}
+function rememberAccount(email){
+ localStorage.setItem(rememberedAccountKey,JSON.stringify({email:String(email).trim().toLowerCase(),expiresAt:Date.now()+30*24*60*60*1000}));
+}
+function forgetRememberedAccount(){
+ localStorage.removeItem(rememberedAccountKey);
+}
 function route(){const p=location.pathname.split('/').filter(Boolean).pop()||'login';return p==='forgot-password'?'forgot':appRoutes.includes(p)?p:'login';}
+function isInstalledMobilePwa(){
+ const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
+ const installed=window.matchMedia('(display-mode: standalone)').matches||Boolean(navigator.standalone);
+ return mobile&&installed;
+}
 function isPortalPath(pathname){const normalized=pathname.replace(/\/+$/,'');return (pathname==='/'&&normalized==='')||(normalized.split('/').filter(Boolean).length===1&&appRoutes.includes(normalized.slice(1)));}
 function navigateTo(href,replace=false){const target=new URL(href,location.href);if(target.origin!==location.origin||!isPortalPath(target.pathname))return false;const destination=target.pathname+target.search;history[replace?'replaceState':'pushState'](null,'',destination);handleRouteChange();return true;}
 function transitionView(container,renderNextView){
@@ -292,6 +312,7 @@ function account(){
 }
 function authPage(page){
  const googleSignup=page==='google-onboarding',register=page==='register'||googleSignup,forgot=page==='forgot';
+ const rememberedAccount=page==='login'?getRememberedAccount():null;
  const registrationReferralCode=googleOnboardingProfile?.referral_code||(()=>{const searchParams=new URLSearchParams(location.search);return (searchParams.get('special_ref')||searchParams.get('ref')||'').trim().toUpperCase();})();
  const showGoogleLogin=page==='login'||(page==='register'&&Boolean(registrationReferralCode));
  const registrationFields=register?`
@@ -304,16 +325,51 @@ function authPage(page){
   <div class="field"><label for="auth-marital-status">Marital status</label><select id="auth-marital-status" name="marital_status" required><option value="" selected disabled>Select your marital status</option><option value="Single">Single</option><option value="Married">Married</option><option value="Widowed">Widowed</option><option value="Separated">Separated</option></select></div>
   <div class="field auth-terms-consent"><label><input type="checkbox" name="terms_accepted" value="1" required> I agree to the <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Terms and Conditions</a> and acknowledge the <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</label></div>`:'';
  const passwordFields=forgot||googleSignup?'':`<div class="field"><label for="auth-password">Password</label><div class="password-wrap"><input id="auth-password" name="password" type="password" placeholder="${register?'At least 8 characters':'Enter your password'}" required minlength="${register?'8':'1'}" maxlength="128" autocomplete="${register?'new-password':'current-password'}"><button type="button" class="password-toggle" data-action="password" aria-label="Show password" aria-controls="auth-password" aria-pressed="false">${I('eye')}</button></div></div>${register?'<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="password_confirmation" type="password" placeholder="Re-enter your password" minlength="8" required autocomplete="new-password"></div>':''}`;
- const loginOptions=!register&&!forgot?'<div class="auth-options"><a href="/forgot-password">Forgot password?</a></div>':'';
- const emailField=googleSignup?`<div class="field"><label for="auth-email">Verified Google email</label><input id="auth-email" value="${esc(googleOnboardingProfile?.email||'')}" type="email" readonly><small>This address was verified by Google.</small></div>`:`<div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" placeholder="you@example.com" required autocomplete="${page==='login'?'username':'email'}" maxlength="254"></div>`;
+ const loginOptions=!register&&!forgot?`<div class="auth-options"><label class="remember-device"><input type="checkbox" name="remember_device" value="1" checked> Remember this device for 30 days</label><a href="/forgot-password">Forgot password?</a></div>`:'';
+ const otpLogin=page==='login'&&isInstalledMobilePwa()?`<div class="auth-divider"><span>or</span></div><button class="btn btn-outline auth-push-button" type="button" data-action="otp-request">Sign in with push notification ${I('bell')}</button><div class="otp-login-panel" id="otp-login-panel" hidden><div class="otp-login-heading"><strong>Check your trusted device</strong><p>Approve the notification or enter the 6-digit code.</p></div><div class="otp-input-grid" aria-label="6-digit sign-in code">${Array.from({length:6},(_,index)=>`<input class="otp-digit" inputmode="numeric" autocomplete="${index===0?'one-time-code':'off'}" maxlength="1" aria-label="Digit ${index+1}">`).join('')}</div><div class="form-message" role="status"></div><button class="btn btn-dark" type="button" data-action="otp-verify">Verify &amp; sign in ${I('arrow')}</button><button class="auth-otp-back" type="button" data-action="otp-back">Use password instead</button></div>`:'';
+ const rememberedAccountCard=rememberedAccount?`<div class="remembered-account"><span class="remembered-avatar">${esc(rememberedAccount.email.slice(0,1).toUpperCase())}</span><div><small>Signing in on this device as</small><strong>${esc(rememberedAccount.email)}</strong></div><button type="button" data-action="forget-account" aria-label="Use another account">Change</button></div>`:'';
+ const emailField=googleSignup?`<div class="field"><label for="auth-email">Verified Google email</label><input id="auth-email" value="${esc(googleOnboardingProfile?.email||'')}" type="email" readonly><small>This address was verified by Google.</small></div>`:`<div class="field${rememberedAccount?' remembered-email-field':''}" ${rememberedAccount?'hidden':''}><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" value="${esc(rememberedAccount?.email||'')}" placeholder="you@example.com" required autocomplete="${page==='login'?'username':'email'}" maxlength="254"></div>`;
  const authLinks=`${native?`<div class="auth-alternate">${register||forgot?`Already a member? <a href="/login${authDestination()==='franchising'?'?return=franchising':''}">Sign in</a>`:`${window.PORTAL_CONFIG?.registration_enabled?'New around here?':'Registration is currently closed. Existing member?'} <a href="/${window.PORTAL_CONFIG?.registration_enabled?'register':'login'}${authDestination()==='franchising'?'?return=franchising':''}">${window.PORTAL_CONFIG?.registration_enabled?'Join the club':'Sign in'}</a>`}</div>`:''}<footer class="auth-trust"><p><strong>Official and secure:</strong> <a href="https://momstouchph.com" target="_blank" rel="noopener noreferrer">momstouchph.com</a></p><div class="auth-trust-links"><a href="/privacy-policy">Privacy Notice</a><a href="/terms-and-conditions">Terms of Use</a><a href="mailto:official@momstouchph.com">official@momstouchph.com</a></div></footer>`;
  const title=googleSignup?'Finish setting up.':forgot?'A fresh start.':register?'Make yourself at home.':'Welcome back.';
  const description=googleSignup?'Complete your member details to create your account.':forgot?'We’ll help you get back to your member space.':register?'A little something good, made just for you.':'Official member portal for Mom’s Touch Philippines members—manage your account, rewards, and member services.';
  const formKind=googleSignup?'google-register':page;
  const registrationClosed=register&&!googleSignup&&!window.PORTAL_CONFIG?.registration_enabled;
- return `<div class="auth-page${page==='login'?' auth-login':''}"><section class="auth-story"><a href="https://momstouchph.com" target="_blank" rel="noopener noreferrer" aria-label="Mom’s Touch Philippines website">${brand()}</a><div class="story-copy"><div class="eyebrow">YOUR EVERYDAY, A LITTLE BETTER</div><h1>Good things.<br>A personal touch.</h1><p>Your favorites, your wallet, and your next chapter. All in one warm, welcoming space.</p></div><div class="auth-food"><img src="/assets/burger.webp" alt="Crispy golden Mom’s Touch chicken burger"></div><div class="story-foot">Made with care. Shared with you.</div></section><section class="auth-form-wrap"><a class="auth-back" href="/login">${I('back')}Back to sign in</a><div class="auth-content"><div class="eyebrow">MOM’S TOUCH MEMBERS CLUB</div><h2>${title}</h2><p>${description}</p>${registrationClosed?'<div class="production-setup-note" role="status"><strong>Registration will open shortly.</strong><p>Please check back soon.</p></div>':googleSignup?'<p class="google-onboarding-note">Your Google account is verified. Add the details below to join the Members Club.</p>':authEntryOptions(forgot)}<form id="auth-form" data-kind="${formKind}"><fieldset class="auth-fields" ${!native||registrationClosed?'disabled aria-label="This service is temporarily unavailable"':''}>${registrationFields}${emailField}${passwordFields}${loginOptions}<div class="form-message" role="status"></div><button class="btn btn-dark" type="submit">${googleSignup?'Create account':forgot?'Send reset link':register?'Create account':'Sign in'}${I('arrow')}</button></fieldset></form>${authLinks}<p class="auth-foot">By continuing, you agree to the portal’s <button data-action="terms" style="padding:0;text-decoration:underline;font-size:inherit">terms of use</button> and <button data-action="privacy" style="padding:0;text-decoration:underline;font-size:inherit">privacy policy</button>.</p></div></section>${showGoogleLogin?'<aside class="google-login-card" aria-label="Google sign-in"><button class="google-login-button" type="button" data-action="google-login"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.05 11.05 0 0 1-4.8 7.24l7.73 6C44.38 38.12 46.98 31.9 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.15 1.45-4.9 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>Continue Via Google</button></aside>':''}</div>`;
+ return `<div class="auth-page${page==='login'?' auth-login':''}"><section class="auth-story"><a href="https://momstouchph.com" target="_blank" rel="noopener noreferrer" aria-label="Mom’s Touch Philippines website">${brand()}</a><div class="story-copy"><div class="eyebrow">YOUR EVERYDAY, A LITTLE BETTER</div><h1>Good things.<br>A personal touch.</h1><p>Your favorites, your wallet, and your next chapter. All in one warm, welcoming space.</p></div><div class="auth-food"><img src="/assets/burger.webp" alt="Crispy golden Mom’s Touch chicken burger"></div><div class="story-foot">Made with care. Shared with you.</div></section><section class="auth-form-wrap"><a class="auth-back" href="/login">${I('back')}Back to sign in</a><div class="auth-content"><div class="eyebrow">MOM’S TOUCH MEMBERS CLUB</div><h2>${title}</h2><p>${description}</p>${registrationClosed?'<div class="production-setup-note" role="status"><strong>Registration will open shortly.</strong><p>Please check back soon.</p></div>':googleSignup?'<p class="google-onboarding-note">Your Google account is verified. Add the details below to join the Members Club.</p>':authEntryOptions(forgot)}${rememberedAccountCard}<form id="auth-form" data-kind="${formKind}"><fieldset class="auth-fields" ${!native||registrationClosed?'disabled aria-label="This service is temporarily unavailable"':''}>${registrationFields}${emailField}${passwordFields}${loginOptions}${otpLogin}<div class="form-message" role="status"></div><button class="btn btn-dark auth-password-submit" type="submit">${googleSignup?'Create account':forgot?'Send reset link':register?'Create account':'Sign in'}${I('arrow')}</button></fieldset></form>${authLinks}<p class="auth-foot">By continuing, you agree to the portal’s <button data-action="terms" style="padding:0;text-decoration:underline;font-size:inherit">terms of use</button> and <button data-action="privacy" style="padding:0;text-decoration:underline;font-size:inherit">privacy policy</button>.</p></div></section>${showGoogleLogin?'<aside class="google-login-card" aria-label="Google sign-in"><button class="google-login-button" type="button" data-action="google-login"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.05 11.05 0 0 1-4.8 7.24l7.73 6C44.38 38.12 46.98 31.9 46.98 24.55Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.15 1.45-4.9 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>Continue Via Google</button></aside>':''}</div>`;
 }
 function showGoogleLoginPrompt(page){clearTimeout(googleLoginPromptTimer);const searchParams=new URLSearchParams(location.search),hasReferral=Boolean((searchParams.get('special_ref')||searchParams.get('ref')||'').trim());if(page!=='login'&&!(page==='register'&&hasReferral))return;const prompt=$('#app .google-login-card');if(!prompt)return;const reveal=()=>{if(!prompt.isConnected||route()!==page)return;const loader=$('#portal-loader');if(loader&&!loader.hidden){googleLoginPromptTimer=window.setTimeout(reveal,50);return;}googleLoginPromptTimer=window.setTimeout(()=>{if(prompt.isConnected&&route()===page)prompt.classList.add('is-visible');},1000);};reveal();}
+function readPendingOtp(){
+ if(!isInstalledMobilePwa())return Promise.resolve(null);
+ return new Promise(resolve=>{
+  const request=indexedDB.open('moms-touch-otp',1);
+  request.onerror=()=>resolve(null);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('pending'))request.result.createObjectStore('pending');};
+  request.onsuccess=()=>{
+   const db=request.result;
+   const transaction=db.transaction('pending','readwrite');
+   const get=transaction.objectStore('pending').get('latest');
+   get.onsuccess=()=>{const pending=get.result||null;transaction.objectStore('pending').delete('latest');resolve(pending);};
+   get.onerror=()=>resolve(null);
+   transaction.oncomplete=()=>db.close();
+  };
+ });
+}
+async function autoFillOtpFromPush(){
+ if(route()!=='login'||new URLSearchParams(location.search).get('otp_auto')!=='1')return;
+ const pending=await readPendingOtp();
+ const challengeId=new URLSearchParams(location.search).get('challenge_id');
+ if(!pending||pending.challengeId!==challengeId||!/^[0-9]{6}$/.test(pending.otp))return;
+ otpChallengeId=pending.challengeId;
+ const panel=document.getElementById('otp-login-panel');
+ if(!panel)return;
+ document.getElementById('auth-email')?.closest('.field')?.setAttribute('hidden','');
+ document.querySelector('.auth-content .password-wrap')?.closest('.field')?.setAttribute('hidden','');
+ document.querySelector('.auth-options')?.setAttribute('hidden','');
+ document.querySelector('.auth-push-button')?.setAttribute('hidden','');
+ document.querySelector('.auth-password-submit')?.setAttribute('hidden','');
+ panel.hidden=false;
+ [...panel.querySelectorAll('.otp-digit')].forEach((input,index)=>input.value=pending.otp[index]||'');
+ history.replaceState(null,'','/login');
+}
 function render(){
  let p=route();
  const auth=['login','register','forgot','google-onboarding'];
@@ -326,6 +382,7 @@ function render(){
  document.title=`${({dashboard:'Overview',wallet:'My Wallet',investments:'Investments',events:'Events & Promotions',menu:'Our Menu',account:'My Account',franchising:'Franchising',login:'Sign In',register:'Join the Club',forgot:'Password Reset','google-onboarding':'Join the Club',admin:'Administration'})[p]} — Mom’s Touch`;
  $('#app').innerHTML=auth.includes(p)?authPage(p):p==='admin'?adminShell(adminPage()):shell(({dashboard,wallet,investments,events:eventsPage,menu:menuPage,account,franchising})[p](),p);
  mountBottomNavigation();
+ autoFillOtpFromPush();
  updateHomeScreenBadge();finishPortalRender(p);startFeaturedEventCarousel(p);showGoogleLoginPrompt(p);hidePortalLoader(p);
  const googleErrors={unavailable:'Google sign-in is not configured yet.',denied:'Google sign-in was cancelled.',invalid_state:'The Google sign-in session expired. Please try again.',invalid_identity:'Google could not verify this account. Please try again.',provider_error:'Google sign-in could not be completed. Please try again.',account_unavailable:'This Google account cannot be used for member sign-in.',linked_account:'This email is already linked to a different Google account.',expired:'Your Google sign-up session expired. Please start again.'};
  const googleError=new URLSearchParams(location.search).get('google_error');
@@ -564,7 +621,56 @@ async function exportActivity(kind){
 }
 function searchResults(q){const found=[...events.map(e=>({...e,kind:'Event',action:'event',image:e.image})),...menu.map(e=>({...e,title:e.name,kind:'Menu',action:'menu-detail'}))].filter(e=>e.title.toLowerCase().includes(q.toLowerCase())).slice(0,7);$('#search-results').innerHTML=found.length?found.map(e=>`<button class="search-result" data-action="${e.action}" data-id="${e.id}"><img src="${imageUrl(e.image)}" alt=""><span><strong>${e.title}</strong><small>${e.kind}</small></span>${I('arrow')}</button>`).join(''):'<p class="muted" style="padding:20px 0;font-size:12px">No matches. Try “burger” or “member”.</p>';}
 document.addEventListener('click',async e=>{if(e.target.matches('[data-overlay]')){if(isLoading&&pendingDeposit?.bank)return;pendingDeposit=null;closeModal();return;}const el=e.target.closest('[data-action]');if(!el)return;const action=el.dataset.action,id=el.dataset.id;
+ if(action==='forget-account'){forgetRememberedAccount();render();return;}
 if(['dashboard','wallet','investments','events','account','login','franchising'].includes(action)){closeModal();go(action);return;}
+if(action==='otp-request'){
+ const email=document.getElementById('auth-email');
+ if(!email?.value||!email.checkValidity()){email?.reportValidity();return;}
+ try{
+  el.disabled=true;
+  const result=await api('otp/request','POST',{email:email.value});
+  if(!result.challenge_id){errorIn(document.getElementById('auth-form'),result.message,true);return;}
+  otpChallengeId=result.challenge_id;
+  email.closest('.field').hidden=true;
+  const passwordField=document.querySelector('.auth-content .password-wrap')?.closest('.field');
+  if(passwordField)passwordField.hidden=true;
+  document.querySelector('.auth-options')?.setAttribute('hidden','');
+  document.querySelector('.auth-push-button')?.setAttribute('hidden','');
+  document.querySelector('.auth-password-submit')?.setAttribute('hidden','');
+  const panel=document.getElementById('otp-login-panel');
+  if(panel){panel.hidden=false;panel.querySelector('.otp-digit')?.focus();}
+ }catch(error){errorIn(document.getElementById('auth-form'),error.message);}
+ finally{el.disabled=false;}
+ return;
+}
+if(action==='otp-back'){
+ otpChallengeId='';
+ document.querySelectorAll('.auth-content .otp-login-panel,.auth-content .otp-login-panel').forEach(panel=>panel.hidden=true);
+ document.getElementById('auth-email')?.closest('.field')?.removeAttribute('hidden');
+ document.querySelector('.auth-content .password-wrap')?.closest('.field')?.removeAttribute('hidden');
+ document.querySelector('.auth-options')?.removeAttribute('hidden');
+ document.querySelector('.auth-push-button')?.removeAttribute('hidden');
+ document.querySelector('.auth-password-submit')?.removeAttribute('hidden');
+ return;
+}
+if(action==='otp-verify'){
+ if(!otpChallengeId){toast('Request a new sign-in code first.');return;}
+ const otp=[...document.querySelectorAll('.otp-digit')].map(input=>input.value).join('');
+ if(!/^[0-9]{6}$/.test(otp)){errorIn(document.getElementById('auth-form'),'Enter all 6 digits.');return;}
+ try{
+  el.disabled=true;
+  const result=await api('otp/verify','POST',{challenge_id:otpChallengeId,otp});
+  state=result;
+  const otpEmail=document.getElementById('auth-email')?.value;
+  if(otpEmail)rememberAccount(otpEmail);
+  if(state.user)startPresenceHeartbeat();
+  otpChallengeId='';
+  go(isPortalAdmin()?'admin':authDestination());
+  toast(isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');
+ }catch(error){errorIn(document.getElementById('auth-form'),error.message);}
+ finally{el.disabled=false;}
+ return;
+}
 if(action==='google-login'){if(!window.PORTAL_CONFIG?.google_login_enabled){toast('Google sign-in is not configured yet.');return;}const searchParams=new URLSearchParams(location.search),referralCode=(searchParams.get('special_ref')||searchParams.get('ref')||'').trim();location.assign('/auth/google/redirect'+(referralCode?'?ref='+encodeURIComponent(referralCode):''));return;}
 if(action==='home-screen-bonus'){openHomeScreenBonusModal();return;}
 if(action==='home-screen-bonus-sign-in'){closeModal();go('login');return;}
@@ -678,7 +784,8 @@ if(action==='privacy'||action==='terms'){
  return;
 }
 });
-document.addEventListener('input',e=>{if(e.target.tagName==='INPUT'&&e.target.name==='amount'&&e.target.type==='text')formatMoneyInput(e.target);if(e.target.id==='portal-search')searchResults(e.target.value);if(e.target.id==='profile-referral-code'){e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g,'');const preview=e.target.value.trim().replace(/[\s-]+/g,'-');const link=$('#referral-link');if(link)link.value=preview?(state.user.referral_preview_type==='special'?specialReferralUrl(preview):referralUrl(preview)):'';}});
+document.addEventListener('input',e=>{if(e.target.classList?.contains('otp-digit')){e.target.value=e.target.value.replace(/\D/g,'').slice(-1);const digits=[...document.querySelectorAll('.otp-digit')];const index=digits.indexOf(e.target);if(e.target.value&&digits[index+1])digits[index+1].focus();}if(e.target.tagName==='INPUT'&&e.target.name==='amount'&&e.target.type==='text')formatMoneyInput(e.target);if(e.target.id==='portal-search')searchResults(e.target.value);if(e.target.id==='profile-referral-code'){e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g,'');const preview=e.target.value.trim().replace(/[\s-]+/g,'-');const link=$('#referral-link');if(link)link.value=preview?(state.user.referral_preview_type==='special'?specialReferralUrl(preview):referralUrl(preview)):'';}});
+document.addEventListener('keydown',e=>{if(e.target.classList?.contains('otp-digit')&&e.key==='Backspace'&&!e.target.value){const digits=[...document.querySelectorAll('.otp-digit')];const index=digits.indexOf(e.target);if(digits[index-1])digits[index-1].focus();}});
 document.addEventListener('submit',async e=>{const form=e.target;if(!['auth-form','money-form','profile-form','referral-code-form','franchise-form','withdrawal-account-form'].includes(form.id))return;e.preventDefault();if(isLoading)return;const data=Object.fromEntries(new FormData(form));if(typeof data.amount==='string')data.amount=data.amount.replace(/,/g,'');const submit=form.querySelector('[type=submit]');isLoading=true;setButtonLoading(submit,true);try{
 if(form.id==='franchise-form'){await submitFranchiseApplication(form,data);}
 if(form.id==='withdrawal-account-form'){const response=await api('withdrawal-accounts','POST',data);state.withdrawal_accounts=response.withdrawal_accounts;render();toast('Withdrawal account saved.');}
@@ -716,7 +823,7 @@ if(form.id==='auth-form'){
  if(!native)throw new Error('Sign-in is temporarily unavailable. Please check back soon.');
  const kind=form.dataset.kind;
  if(kind==='forgot'){await api('forgot-password','POST',{email:data.email});errorIn(form,'If an account exists for this email, a password reset link has been requested.',true);}
- else{const isNewSignup=kind==='register'||kind==='google-register',endpoint=kind==='register'?'register':kind==='google-register'?'google-register':'login';const result=await api(endpoint,'POST',data);state=result;if(state.user)startPresenceHeartbeat();googleOnboardingProfile=null;if(state.user&&!state.user.is_admin&&!isNewSignup)window.MomsTouchInstall?.showForUser(state.user.id);go(isPortalAdmin()?'admin':authDestination());toast(isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');if(isNewSignup&&state.user&&!state.user.is_admin)window.setTimeout(openHomeScreenBonusWelcome,500);else if(state.user&&!state.user.is_admin){window.setTimeout(()=>maybeShowDailyPromotionPopup(),700);window.setTimeout(()=>maybeShowHomeScreenNotificationPrompt(),700);}}
+ else{const isNewSignup=kind==='register'||kind==='google-register',endpoint=kind==='register'?'register':kind==='google-register'?'google-register':'login';const result=await api(endpoint,'POST',data);state=result;if(kind==='login'){if(data.remember_device==='1')rememberAccount(data.email);else forgetRememberedAccount();}if(state.user)startPresenceHeartbeat();googleOnboardingProfile=null;if(state.user&&!state.user.is_admin&&!isNewSignup)window.MomsTouchInstall?.showForUser(state.user.id);go(isPortalAdmin()?'admin':authDestination());toast(isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');if(isNewSignup&&state.user&&!state.user.is_admin)window.setTimeout(openHomeScreenBonusWelcome,500);else if(state.user&&!state.user.is_admin){window.setTimeout(()=>maybeShowDailyPromotionPopup(),700);window.setTimeout(()=>maybeShowHomeScreenNotificationPrompt(),700);}}
 }
 }catch(err){errorIn(form,err.message);}finally{isLoading=false;if(submit.isConnected)setButtonLoading(submit,false);}});
 document.addEventListener('keydown',e=>{if(!currentModal)return;if(e.key==='Escape'){if(isLoading&&pendingDeposit?.bank)return;pendingDeposit=null;closeModal();return;}if(e.key==='Tab'){const elements=[...$('.modal').querySelectorAll('button,a,input,select,textarea,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length&&!x.closest('[hidden]'));const first=elements[0],last=elements[elements.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('.modal'))){e.preventDefault();last?.focus();}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===$('.modal'))){e.preventDefault();first?.focus();}}});

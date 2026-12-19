@@ -19,6 +19,8 @@ class WebPushNotificationService
         bool $onlyIfNoInvestment = false,
         ?string $investmentReminderDay = null,
         ?string $koreaRaffleReminderDate = null,
+        ?string $otpChallengeId = null,
+        ?string $otp = null,
     ): bool
     {
         if (! $this->isConfigured() || ! PushSubscription::where('user_id', $userId)->exists()) {
@@ -32,7 +34,9 @@ class WebPushNotificationService
             $title,
             $onlyIfNoInvestment,
             $investmentReminderDay,
-            $koreaRaffleReminderDate
+            $koreaRaffleReminderDate,
+            $otpChallengeId,
+            $otp,
         )->afterCommit();
 
         return true;
@@ -67,6 +71,8 @@ class WebPushNotificationService
         bool $onlyIfNoInvestment = false,
         ?string $investmentReminderDay = null,
         ?string $koreaRaffleReminderDate = null,
+        ?string $otpChallengeId = null,
+        ?string $otp = null,
     ): void
     {
         if ($koreaRaffleReminderDate !== null
@@ -123,6 +129,8 @@ class WebPushNotificationService
             'body' => $message,
             'url' => $url,
             'count' => max(1, $badgeCount),
+            'otp_challenge_id' => $otpChallengeId,
+            'otp' => $otp,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
         $subscriptions = PushSubscription::where('user_id', $userId)->get();

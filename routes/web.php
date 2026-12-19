@@ -79,6 +79,8 @@ Route::prefix('portal')->group(function () {
         Route::post('/google-register', [GoogleAuthController::class, 'register'])->middleware('throttle:5,1');
     });
     Route::post('/login', [AuthController::class, 'login'])->middleware('guest');
+    Route::post('/otp/request', [AuthController::class, 'requestOtp'])->middleware(['guest', 'throttle:10,1']);
+    Route::post('/otp/verify', [AuthController::class, 'verifyOtp'])->middleware(['guest', 'throttle:10,1']);
     Route::post('/register', [AuthController::class, 'register'])->middleware(['guest', 'throttle:5,1']);
     Route::post('/forgot-password', [AuthController::class, 'forgot'])->middleware(['guest', 'throttle:5,1']);
     Route::middleware('auth')->group(function () {

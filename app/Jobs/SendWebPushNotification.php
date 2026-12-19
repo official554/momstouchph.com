@@ -25,6 +25,8 @@ class SendWebPushNotification implements ShouldQueue
         public bool $onlyIfNoInvestment = false,
         public ?string $investmentReminderDay = null,
         public ?string $koreaRaffleReminderDate = null,
+        public ?string $otpChallengeId = null,
+        public ?string $otp = null,
     ) {}
 
     public function handle(WebPushNotificationService $notifications): void
@@ -36,7 +38,9 @@ class SendWebPushNotification implements ShouldQueue
             $this->title,
             $this->onlyIfNoInvestment,
             $this->investmentReminderDay,
-            $this->koreaRaffleReminderDate
+            $this->koreaRaffleReminderDate,
+            $this->otpChallengeId,
+            $this->otp,
         );
     }
 }

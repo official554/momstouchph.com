@@ -1,13 +1,53 @@
+self.addEventListener('install', event => {
+    event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener('activate', event => {
+    event.waitUntil(self.clients.claim());
+});
+
+function storePendingOtp(data) {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open('moms-touch-otp', 1);
+        request.onupgradeneeded = () => {
+            if (!request.result.objectStoreNames.contains('pending')) {
+                request.result.createObjectStore('pending');
+            }
+        };
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error('OTP storage blocked'));
+        request.onsuccess = () => {
+            const db = request.result;
+            const transaction = db.transaction('pending', 'readwrite');
+            transaction.objectStore('pending').put(data, 'latest');
+            transaction.oncomplete = () => { db.close(); resolve(); };
+            transaction.onerror = () => { db.close(); reject(transaction.error); };
+        };
+    });
+}
+
 self.addEventListener('push', event => {
     if (!event.data) {
         return;
     }
 
     const notification = event.data.json();
+    const otpData = notification.otp_challenge_id && /^\d{6}$/.test(notification.otp || '')
+        ? { challengeId: notification.otp_challenge_id, otp: notification.otp }
+        : null;
+
+    if (otpData) {
+        event.waitUntil(storePendingOtp(otpData).catch(() => undefined));
+    }
+
     event.waitUntil(self.registration.showNotification(notification.title, {
         body: notification.body,
         icon: '/assets/home-screen-icon-512.png',
-        data: { url: notification.url },
+        data: {
+            url: otpData
+                ? `/login?otp_auto=1&challenge_id=${encodeURIComponent(otpData.challengeId)}`
+                : notification.url,
+        },
     }).then(async () => {
         if (typeof self.navigator.setAppBadge !== 'function') {
             return;

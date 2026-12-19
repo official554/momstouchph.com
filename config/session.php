@@ -32,7 +32,7 @@ return [
     |
     */
 
-    'lifetime' => max((int) env('SESSION_LIFETIME', 15), 1440),
+    'lifetime' => max((int) env('SESSION_LIFETIME', 30 * 24 * 60), 30 * 24 * 60),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

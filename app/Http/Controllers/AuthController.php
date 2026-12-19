@@ -4,17 +4,132 @@ use App\Models\{User, Wallet};
 use App\Services\{InvestmentReminderService, MemberSignInRecorder, WebPushNotificationService};
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\{JsonResponse, Request};
-use Illuminate\Support\Facades\{Auth, DB, Hash, Password};
+use Illuminate\Support\Facades\{Auth, Cache, DB, Hash, Password};
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\{Rules, ValidationException};
 class AuthController extends Controller
 {
+    public function requestOtp(Request $request): JsonResponse
+    {
+        $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+        $request->validate(['email' => ['required', 'email', 'max:254']]);
+        $email = (string) $request->input('email');
+        $accountKey = 'portal-otp-account:' . sha1($email);
+        $ipKey = 'portal-otp-ip:' . sha1((string) $request->ip());
+
+        if (RateLimiter::tooManyAttempts($accountKey, 5) || RateLimiter::tooManyAttempts($ipKey, 30)) {
+            $seconds = max(
+                RateLimiter::availableIn($accountKey),
+                RateLimiter::availableIn($ipKey)
+            );
+            return response()->json([
+                'message' => 'Too many sign-in requests. Please try again in '.$seconds.' seconds.',
+            ], 429, ['Retry-After' => (string) $seconds]);
+        }
+
+        RateLimiter::hit($accountKey, 300);
+        RateLimiter::hit($ipKey, 300);
+
+        $user = User::where('email', $email)->first();
+        $canUsePush = $user instanceof User
+            && ! $user->is_admin
+            && $user->pushSubscriptions()->exists();
+
+        if (! $canUsePush) {
+            return response()->json([
+                'message' => 'If this account is eligible for push sign-in, an approval will be sent to its registered device.',
+            ]);
+        }
+
+        $otp = (string) random_int(100000, 999999);
+        $challengeId = Str::random(64);
+        Cache::put('portal:otp:'.hash('sha256', $challengeId), [
+            'user_id' => $user->id,
+            'email' => $email,
+            'otp_hash' => Hash::make($otp),
+            'attempts' => 0,
+        ], now()->addMinutes(5));
+
+        app(\App\Services\WebPushNotificationService::class)->notify(
+            $user->id,
+            'Your Mom’s Touch sign-in code is '.$otp.'. It expires in 5 minutes.',
+            '/login',
+            'Mom’s Touch sign-in',
+            false,
+            null,
+            null,
+            $challengeId,
+            $otp,
+        );
+
+        return response()->json([
+            'challenge_id' => $challengeId,
+            'expires_in' => 300,
+            'message' => 'Push approval sent. Check your trusted device.',
+        ]);
+    }
+
+    public function verifyOtp(Request $request, PortalController $portal): JsonResponse
+    {
+        $input = $request->validate([
+            'challenge_id' => ['required', 'string', 'size:64'],
+            'otp' => ['required', 'string', 'regex:/\A[0-9]{6}\z/'],
+        ]);
+
+        $cacheKey = 'portal:otp:'.hash('sha256', (string) $input['challenge_id']);
+        $challenge = Cache::get($cacheKey);
+        if (! is_array($challenge)
+            || ! isset($challenge['user_id'], $challenge['otp_hash'], $challenge['attempts'])) {
+            throw ValidationException::withMessages([
+                'otp' => 'This sign-in code has expired or is invalid.',
+            ]);
+        }
+
+        if ((int) $challenge['attempts'] >= 5) {
+            Cache::forget($cacheKey);
+            throw ValidationException::withMessages([
+                'otp' => 'Too many incorrect attempts. Request a new sign-in code.',
+            ]);
+        }
+
+        if (! Hash::check((string) $input['otp'], (string) $challenge['otp_hash'])) {
+            $challenge['attempts'] = (int) $challenge['attempts'] + 1;
+            Cache::put($cacheKey, $challenge, now()->addMinutes(5));
+            throw ValidationException::withMessages([
+                'otp' => 'The sign-in code is incorrect.',
+            ]);
+        }
+
+        $user = User::find((int) $challenge['user_id']);
+        if (! $user instanceof User || $user->is_admin) {
+            Cache::forget($cacheKey);
+            throw ValidationException::withMessages([
+                'otp' => 'This sign-in code is no longer valid.',
+            ]);
+        }
+
+        Cache::forget($cacheKey);
+        Auth::login($user);
+        $request->session()->regenerate();
+        $request->session()->put('authenticated_at', now()->timestamp);
+        $request->session()->put('remembered_until', now()->addDays(30)->timestamp);
+        app(MemberSignInRecorder::class)->record($request, $user);
+        app(InvestmentReminderService::class)->sendIfEligible($user);
+
+        return $portal->state($request);
+    }
     public function login(Request $request, PortalController $portal): JsonResponse
     {
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
-        $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string', 'max:128']]);
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string', 'max:128'],
+            'remember_device' => ['sometimes', 'boolean'],
+        ]);
+        $rememberDevice = (bool) ($credentials['remember_device'] ?? true);
+        unset($credentials['remember_device']);
         $email = (string) $credentials['email'];
         $accountKey = 'portal-login-account:' . sha1($email);
         $ipKey = 'portal-login-ip:' . sha1((string) $request->ip());
@@ -26,7 +141,7 @@ class AuthController extends Controller
             return $this->loginThrottleResponse($ipKey);
         }
 
-        if (!Auth::attempt($credentials)) {
+        if (!Auth::attempt($credentials, $rememberDevice)) {
             RateLimiter::hit($accountKey, 60);
             if (RateLimiter::attempts($accountKey) >= 5) {
                 RateLimiter::clear($accountKey);
@@ -41,6 +156,11 @@ class AuthController extends Controller
         $user = $request->user();
         $request->session()->regenerate();
         $request->session()->put('authenticated_at', now()->timestamp);
+        if ($rememberDevice) {
+            $request->session()->put('remembered_until', now()->addDays(30)->timestamp);
+        } else {
+            $request->session()->forget('remembered_until');
+        }
         if ($user instanceof User && !$user->is_admin) {
             app(MemberSignInRecorder::class)->record($request, $user);
         }

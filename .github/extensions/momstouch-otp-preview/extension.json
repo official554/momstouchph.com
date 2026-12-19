@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [{
+    "id": "momstouch-otp-preview",
+    "displayName": "Mom's Touch OTP Login Preview",
+    "description": "Interactive preview of push notification plus 6-digit OTP sign-in.",
+    "actions": [
+      {
+        "name": "reset_preview",
+        "description": "Returns the preview to the email sign-in step.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "instanceId": { "type": "string" }
+          },
+          "required": ["instanceId"]
+        }
+      }
+    ]
+  }]
+}
