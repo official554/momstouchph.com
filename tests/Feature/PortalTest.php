@@ -353,6 +353,22 @@ class PortalTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_remembered_member_session_does_not_trigger_undefined_idle_limit(): void
+    {
+        $member = $this->member();
+
+        $this->actingAs($member)
+            ->withSession([
+                'authenticated_at' => now()->timestamp,
+                'authenticated_last_activity_at' => now()->timestamp,
+                'remembered_until' => now()->addDays(30)->timestamp,
+            ])
+            ->get('/login')
+            ->assertOk();
+
+        $this->assertAuthenticatedAs($member);
+    }
+
     public function test_member_activity_and_csv_exports_are_paginated_and_scoped(): void
     {
         $member = $this->member();
