@@ -1036,15 +1036,24 @@ function readPendingOtp() {
     };
   });
 }
-async function autoFillOtpFromPush() {
-  var _document$getElementB, _document$querySelect, _document$querySelect2, _document$querySelect3, _document$querySelect4;
-  if (route() !== 'login' || new URLSearchParams(location.search).get('otp_auto') !== '1') return;
-  const pending = await readPendingOtp();
-  const challengeId = new URLSearchParams(location.search).get('challenge_id');
-  if (!pending || pending.challengeId !== challengeId || !/^[0-9]{6}$/.test(pending.otp)) return;
+let pendingPushOtp = null;
+let pushOtpChannel = null;
+function clearPendingPushOtp() {
+  if (!isInstalledMobilePwa()) return;
+  const request = indexedDB.open('moms-touch-otp', 1);
+  request.onsuccess = () => {
+    const db = request.result;
+    const transaction = db.transaction('pending', 'readwrite');
+    transaction.objectStore('pending').delete('latest');
+    transaction.oncomplete = () => db.close();
+  };
+}
+function applyOtpToPinCards(pending) {
+  var _document$getElementB, _document$querySelect, _document$querySelect2, _document$querySelect3, _document$querySelect4, _panel$querySelector;
+  if (!pending || route() !== 'login' || !/^[0-9]{6}$/.test(pending.otp)) return false;
   otpChallengeId = pending.challengeId;
   const panel = document.getElementById('otp-login-panel');
-  if (!panel) return;
+  if (!panel) return false;
   (_document$getElementB = document.getElementById('auth-email')) === null || _document$getElementB === void 0 || (_document$getElementB = _document$getElementB.closest('.field')) === null || _document$getElementB === void 0 || _document$getElementB.setAttribute('hidden', '');
   (_document$querySelect = document.querySelector('.auth-content .password-wrap')) === null || _document$querySelect === void 0 || (_document$querySelect = _document$querySelect.closest('.field')) === null || _document$querySelect === void 0 || _document$querySelect.setAttribute('hidden', '');
   (_document$querySelect2 = document.querySelector('.auth-options')) === null || _document$querySelect2 === void 0 || _document$querySelect2.setAttribute('hidden', '');
@@ -1052,6 +1061,42 @@ async function autoFillOtpFromPush() {
   (_document$querySelect4 = document.querySelector('.auth-password-submit')) === null || _document$querySelect4 === void 0 || _document$querySelect4.setAttribute('hidden', '');
   panel.hidden = false;
   [...panel.querySelectorAll('.otp-digit')].forEach((input, index) => input.value = pending.otp[index] || '');
+  (_panel$querySelector = panel.querySelector('.otp-digit')) === null || _panel$querySelector === void 0 || _panel$querySelector.focus();
+  return true;
+}
+function setupPushOtpAutoFill() {
+  if (!isInstalledMobilePwa()) return;
+  if (typeof BroadcastChannel === 'function' && !pushOtpChannel) {
+    pushOtpChannel = new BroadcastChannel('moms-touch-otp-push');
+    pushOtpChannel.onmessage = event => {
+      var _event$data;
+      if (!((_event$data = event.data) !== null && _event$data !== void 0 && _event$data.challengeId) || !/^[0-9]{6}$/.test(event.data.otp || '')) return;
+      pendingPushOtp = {
+        challengeId: event.data.challengeId,
+        otp: event.data.otp
+      };
+      applyOtpToPinCards(pendingPushOtp);
+    };
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', event => {
+      const data = event.data;
+      if ((data === null || data === void 0 ? void 0 : data.type) !== 'moms-touch-otp' || !/^[0-9]{6}$/.test(data.otp || '')) return;
+      pendingPushOtp = {
+        challengeId: data.challengeId,
+        otp: data.otp
+      };
+      applyOtpToPinCards(pendingPushOtp);
+    });
+  }
+}
+async function autoFillOtpFromPush() {
+  if (route() !== 'login' || new URLSearchParams(location.search).get('otp_auto') !== '1') return;
+  const pending = await readPendingOtp();
+  const challengeId = new URLSearchParams(location.search).get('challenge_id');
+  if (!pending || pending.challengeId !== challengeId || !/^[0-9]{6}$/.test(pending.otp)) return;
+  pendingPushOtp = pending;
+  applyOtpToPinCards(pending);
   history.replaceState(null, '', '/login');
 }
 function render() {
@@ -1106,6 +1151,7 @@ function render() {
   }[p](), p);
   mountBottomNavigation();
   autoFillOtpFromPush();
+  if (pendingPushOtp) applyOtpToPinCards(pendingPushOtp);
   updateHomeScreenBadge();
   finishPortalRender(p);
   startFeaturedEventCarousel(p);
@@ -1563,9 +1609,9 @@ document.addEventListener('click', async e => {
       (_document$querySelect8 = document.querySelector('.auth-password-submit')) === null || _document$querySelect8 === void 0 || _document$querySelect8.setAttribute('hidden', '');
       const panel = document.getElementById('otp-login-panel');
       if (panel) {
-        var _panel$querySelector;
+        var _panel$querySelector2;
         panel.hidden = false;
-        (_panel$querySelector = panel.querySelector('.otp-digit')) === null || _panel$querySelector === void 0 || _panel$querySelector.focus();
+        (_panel$querySelector2 = panel.querySelector('.otp-digit')) === null || _panel$querySelector2 === void 0 || _panel$querySelector2.focus();
       }
     } catch (error) {
       errorIn(document.getElementById('auth-form'), error.message);
@@ -1577,6 +1623,8 @@ document.addEventListener('click', async e => {
   if (action === 'otp-back') {
     var _document$getElementB2, _document$querySelect9, _document$querySelect0, _document$querySelect1, _document$querySelect10;
     otpChallengeId = '';
+    pendingPushOtp = null;
+    clearPendingPushOtp();
     document.querySelectorAll('.auth-content .otp-login-panel,.auth-content .otp-login-panel').forEach(panel => panel.hidden = true);
     (_document$getElementB2 = document.getElementById('auth-email')) === null || _document$getElementB2 === void 0 || (_document$getElementB2 = _document$getElementB2.closest('.field')) === null || _document$getElementB2 === void 0 || _document$getElementB2.removeAttribute('hidden');
     (_document$querySelect9 = document.querySelector('.auth-content .password-wrap')) === null || _document$querySelect9 === void 0 || (_document$querySelect9 = _document$querySelect9.closest('.field')) === null || _document$querySelect9 === void 0 || _document$querySelect9.removeAttribute('hidden');
@@ -1608,6 +1656,8 @@ document.addEventListener('click', async e => {
       markPwaProcessActive();
       if (state.user) startPresenceHeartbeat();
       otpChallengeId = '';
+      pendingPushOtp = null;
+      clearPendingPushOtp();
       go(isPortalAdmin() ? 'admin' : authDestination());
       toast(isPortalAdmin() ? 'Welcome to administration.' : 'Welcome to your member space.');
     } catch (error) {
@@ -2051,9 +2101,9 @@ document.addEventListener('submit', async e => {
           (_document$querySelect14 = document.querySelector('.auth-password-submit')) === null || _document$querySelect14 === void 0 || _document$querySelect14.setAttribute('hidden', '');
           const panel = document.getElementById('otp-login-panel');
           if (panel) {
-            var _panel$querySelector2;
+            var _panel$querySelector3;
             panel.hidden = false;
-            (_panel$querySelector2 = panel.querySelector('.otp-digit')) === null || _panel$querySelector2 === void 0 || _panel$querySelector2.focus();
+            (_panel$querySelector3 = panel.querySelector('.otp-digit')) === null || _panel$querySelector3 === void 0 || _panel$querySelector3.focus();
           }
           toast(result.message);
         } else {
@@ -2128,6 +2178,7 @@ function preloadSplashLogin() {
 async function init() {
   var _window$MomsTouchInst3;
   const initialNavigationToken = navSeq;
+  setupPushOtpAutoFill();
   showPortalLoader(2000);
   splashLoginPending = preloadSplashLogin();
   if (native) {

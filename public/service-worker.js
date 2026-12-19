@@ -26,6 +26,21 @@ function storePendingOtp(data) {
     });
 }
 
+async function broadcastOtpToClients(data) {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    clients.forEach(client => client.postMessage({
+        type: 'moms-touch-otp',
+        otp: data.otp,
+        challengeId: data.challengeId,
+    }));
+
+    if (typeof BroadcastChannel === 'function') {
+        const channel = new BroadcastChannel('moms-touch-otp-push');
+        channel.postMessage(data);
+        channel.close();
+    }
+}
+
 self.addEventListener('push', event => {
     if (!event.data) {
         return;
@@ -37,7 +52,10 @@ self.addEventListener('push', event => {
         : null;
 
     if (otpData) {
-        event.waitUntil(storePendingOtp(otpData).catch(() => undefined));
+        event.waitUntil(Promise.all([
+            storePendingOtp(otpData).catch(() => undefined),
+            broadcastOtpToClients(otpData).catch(() => undefined),
+        ]));
     }
 
     event.waitUntil(self.registration.showNotification(notification.title, {

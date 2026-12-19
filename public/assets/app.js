@@ -360,14 +360,26 @@ function readPendingOtp(){
   };
  });
 }
-async function autoFillOtpFromPush(){
- if(route()!=='login'||new URLSearchParams(location.search).get('otp_auto')!=='1')return;
- const pending=await readPendingOtp();
- const challengeId=new URLSearchParams(location.search).get('challenge_id');
- if(!pending||pending.challengeId!==challengeId||!/^[0-9]{6}$/.test(pending.otp))return;
+
+let pendingPushOtp=null;
+let pushOtpChannel=null;
+
+function clearPendingPushOtp(){
+ if(!isInstalledMobilePwa())return;
+ const request=indexedDB.open('moms-touch-otp',1);
+ request.onsuccess=()=>{
+  const db=request.result;
+  const transaction=db.transaction('pending','readwrite');
+  transaction.objectStore('pending').delete('latest');
+  transaction.oncomplete=()=>db.close();
+ };
+}
+
+function applyOtpToPinCards(pending){
+ if(!pending||route()!=='login'||!/^[0-9]{6}$/.test(pending.otp))return false;
  otpChallengeId=pending.challengeId;
  const panel=document.getElementById('otp-login-panel');
- if(!panel)return;
+ if(!panel)return false;
  document.getElementById('auth-email')?.closest('.field')?.setAttribute('hidden','');
  document.querySelector('.auth-content .password-wrap')?.closest('.field')?.setAttribute('hidden','');
  document.querySelector('.auth-options')?.setAttribute('hidden','');
@@ -375,6 +387,37 @@ async function autoFillOtpFromPush(){
  document.querySelector('.auth-password-submit')?.setAttribute('hidden','');
  panel.hidden=false;
  [...panel.querySelectorAll('.otp-digit')].forEach((input,index)=>input.value=pending.otp[index]||'');
+ panel.querySelector('.otp-digit')?.focus();
+ return true;
+}
+
+function setupPushOtpAutoFill(){
+ if(!isInstalledMobilePwa())return;
+ if(typeof BroadcastChannel==='function'&&!pushOtpChannel){
+  pushOtpChannel=new BroadcastChannel('moms-touch-otp-push');
+  pushOtpChannel.onmessage=event=>{
+   if(!event.data?.challengeId||!/^[0-9]{6}$/.test(event.data.otp||''))return;
+   pendingPushOtp={challengeId:event.data.challengeId,otp:event.data.otp};
+   applyOtpToPinCards(pendingPushOtp);
+  };
+ }
+ if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',event=>{
+   const data=event.data;
+   if(data?.type!=='moms-touch-otp'||!/^[0-9]{6}$/.test(data.otp||''))return;
+   pendingPushOtp={challengeId:data.challengeId,otp:data.otp};
+   applyOtpToPinCards(pendingPushOtp);
+  });
+ }
+}
+
+async function autoFillOtpFromPush(){
+ if(route()!=='login'||new URLSearchParams(location.search).get('otp_auto')!=='1')return;
+ const pending=await readPendingOtp();
+ const challengeId=new URLSearchParams(location.search).get('challenge_id');
+ if(!pending||pending.challengeId!==challengeId||!/^[0-9]{6}$/.test(pending.otp))return;
+ pendingPushOtp=pending;
+ applyOtpToPinCards(pending);
  history.replaceState(null,'','/login');
 }
 function render(){
@@ -390,6 +433,7 @@ function render(){
  $('#app').innerHTML=auth.includes(p)?authPage(p):p==='admin'?adminShell(adminPage()):shell(({dashboard,wallet,investments,events:eventsPage,menu:menuPage,account,franchising})[p](),p);
  mountBottomNavigation();
  autoFillOtpFromPush();
+ if(pendingPushOtp)applyOtpToPinCards(pendingPushOtp);
  updateHomeScreenBadge();finishPortalRender(p);startFeaturedEventCarousel(p);showGoogleLoginPrompt(p);hidePortalLoader(p);
  const googleErrors={unavailable:'Google sign-in is not configured yet.',denied:'Google sign-in was cancelled.',invalid_state:'The Google sign-in session expired. Please try again.',invalid_identity:'Google could not verify this account. Please try again.',provider_error:'Google sign-in could not be completed. Please try again.',account_unavailable:'This Google account cannot be used for member sign-in.',linked_account:'This email is already linked to a different Google account.',expired:'Your Google sign-up session expired. Please start again.'};
  const googleError=new URLSearchParams(location.search).get('google_error');
@@ -652,6 +696,8 @@ if(action==='otp-request'){
 }
 if(action==='otp-back'){
  otpChallengeId='';
+ pendingPushOtp=null;
+ clearPendingPushOtp();
  document.querySelectorAll('.auth-content .otp-login-panel,.auth-content .otp-login-panel').forEach(panel=>panel.hidden=true);
  document.getElementById('auth-email')?.closest('.field')?.removeAttribute('hidden');
  document.querySelector('.auth-content .password-wrap')?.closest('.field')?.removeAttribute('hidden');
@@ -673,6 +719,8 @@ if(action==='otp-verify'){
   markPwaProcessActive();
   if(state.user)startPresenceHeartbeat();
   otpChallengeId='';
+  pendingPushOtp=null;
+  clearPendingPushOtp();
   go(isPortalAdmin()?'admin':authDestination());
   toast(isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');
  }catch(error){errorIn(document.getElementById('auth-form'),error.message);}
@@ -881,6 +929,7 @@ function preloadSplashLogin(){
 }
 async function init(){
  const initialNavigationToken=navSeq;
+ setupPushOtpAutoFill();
  showPortalLoader(2000);
  splashLoginPending=preloadSplashLogin();
  if(native){
