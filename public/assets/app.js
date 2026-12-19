@@ -409,6 +409,35 @@ function setupPushOtpAutoFill(){
    applyOtpToPinCards(pendingPushOtp);
   });
  }
+ checkPendingPushOtp();
+ if(!window.momsTouchOtpPollTimer){
+  window.momsTouchOtpPollTimer=window.setInterval(checkPendingPushOtp,500);
+ }
+}
+
+function readLatestPushOtp(){
+ if(!isInstalledMobilePwa())return Promise.resolve(null);
+ return new Promise(resolve=>{
+  const request=indexedDB.open('moms-touch-otp',1);
+  request.onerror=()=>resolve(null);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('pending'))request.result.createObjectStore('pending');};
+  request.onsuccess=()=>{
+  const db=request.result;
+  const transaction=db.transaction('pending','readonly');
+  const get=transaction.objectStore('pending').get('latest');
+  get.onsuccess=()=>resolve(get.result||null);
+  get.onerror=()=>resolve(null);
+  transaction.oncomplete=()=>db.close();
+  };
+ });
+}
+
+async function checkPendingPushOtp(){
+ if(!isInstalledMobilePwa()||!otpChallengeId)return;
+ const pending=await readLatestPushOtp();
+ if(!pending||pending.challengeId!==otpChallengeId||!/^[0-9]{6}$/.test(pending.otp||''))return;
+ pendingPushOtp=pending;
+ applyOtpToPinCards(pending);
 }
 
 async function autoFillOtpFromPush(){
