@@ -1226,6 +1226,168 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
   0 5px 10px rgba(136,83,0,.12),
   0 12px 22px rgba(136,83,0,.075);
 }
+
+/* Verification page refinement */
+.auth-page.auth-login .auth-content{
+ border-radius:24px;
+ background:linear-gradient(145deg,#FFFFFF,#F7F3EA);
+ border:1px solid rgba(120,100,70,.10);
+ box-shadow:0 8px 24px rgba(65,45,20,.06);
+}
+
+.auth-page.auth-login .remembered-account{
+ min-width:0;
+ grid-template-columns:42px minmax(0,1fr) auto;
+ align-items:center;
+ margin:-3px 0 16px;
+ padding:10px 12px;
+ border-radius:16px;
+ background:#FAF7F1;
+ border:1px solid rgba(120,100,70,.12);
+ box-shadow:none;
+}
+
+.auth-page.auth-login .remembered-account:before{
+ display:none;
+}
+
+.auth-page.auth-login .remembered-account>div{
+ min-width:0;
+}
+
+.auth-page.auth-login .remembered-account strong{
+ max-width:100%;
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+
+.auth-page.auth-login .remembered-account button{
+ min-width:54px;
+ min-height:34px;
+ padding:7px 9px;
+ border-radius:12px;
+ white-space:nowrap;
+}
+
+.auth-page.auth-login .otp-login-panel{
+ margin-top:18px;
+ padding:0;
+ border:0;
+ border-radius:0;
+ background:transparent;
+ box-shadow:none;
+}
+
+.auth-page.auth-login .otp-login-panel:before{
+ display:none;
+}
+
+.auth-page.auth-login .otp-login-heading{
+ margin:0;
+}
+
+.auth-page.auth-login .otp-login-heading strong{
+ font-size:14px;
+ line-height:1.35;
+}
+
+.auth-page.auth-login .otp-login-heading p{
+ margin:6px 0 16px;
+ color:#77717b;
+ line-height:1.5;
+}
+
+.auth-page.auth-login .otp-input-grid{
+ width:100%;
+ min-width:0;
+ grid-template-columns:repeat(6,minmax(0,1fr));
+ gap:8px;
+ margin:0 0 18px;
+}
+
+.auth-page.auth-login .otp-input-grid .otp-digit{
+ width:100%;
+ min-width:0;
+ height:52px;
+ padding:0;
+ border:1px solid rgba(120,100,70,.20);
+ border-radius:13px;
+ background:#FFFFFF;
+ text-align:center;
+ font-size:22px;
+ font-weight:800;
+ box-shadow:0 3px 8px rgba(0,0,0,.05);
+}
+
+.auth-page.auth-login .otp-input-grid .otp-digit:focus{
+ border:1px solid #D5A84B;
+ box-shadow:0 0 0 3px rgba(213,168,75,.18);
+ outline:none;
+ transform:none;
+}
+
+.auth-page.auth-login .otp-login-panel>.btn{
+ width:100%;
+ min-height:50px;
+ margin-top:0;
+ border:1px solid rgba(255,255,255,.08);
+ border-radius:14px;
+ background:linear-gradient(145deg,#344762,#192B45);
+ color:#FFD052;
+ box-shadow:
+  inset 0 1px 1px rgba(255,255,255,.12),
+  0 5px 14px rgba(25,43,69,.18);
+ transition:transform 180ms ease,box-shadow 180ms ease,filter 180ms ease;
+}
+
+.auth-page.auth-login .otp-login-panel>.btn:not(:disabled):hover{
+ filter:brightness(1.025);
+}
+
+.auth-page.auth-login .otp-login-panel>.btn:not(:disabled):active{
+ transform:scale(.97);
+ box-shadow:
+  inset 0 2px 5px rgba(10,20,38,.22),
+  0 2px 6px rgba(25,43,69,.12);
+}
+
+.auth-page.auth-login .google-login-card{
+ border-radius:24px 24px 0 0;
+ border-color:rgba(255,255,255,.22);
+}
+
+.auth-page.auth-login .google-login-button{
+ border-radius:18px;
+}
+
+@media(max-width:350px){
+ .auth-page.auth-login .auth-content{
+  padding-left:18px;
+  padding-right:18px;
+ }
+
+ .auth-page.auth-login .remembered-account{
+  grid-template-columns:38px minmax(0,1fr) auto;
+  gap:8px;
+  padding:9px 10px;
+ }
+
+ .auth-page.auth-login .remembered-avatar{
+  width:38px;
+  height:38px;
+ }
+
+ .auth-page.auth-login .otp-input-grid{
+  gap:6px;
+ }
+
+ .auth-page.auth-login .otp-input-grid .otp-digit{
+  height:48px;
+  border-radius:12px;
+  font-size:20px;
+ }
+}
 @media(prefers-reduced-motion:reduce){
  .btn,.auth-content .btn,.member-dashboard .btn,.content.member-feature-page .btn,.member-modal .btn,.btn__label,.btn__spinner,.portal-loader{transition:none!important}
  .modal-overlay{animation-duration:.01ms}
