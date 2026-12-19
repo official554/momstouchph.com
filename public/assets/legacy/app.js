@@ -318,6 +318,7 @@ const nav = [['dashboard', 'grid', 'Overview'], ['wallet', 'wallet', 'My wallet'
 const appRoutes = [...nav.map(n => n[0]), 'login', 'register', 'forgot-password', 'google-onboarding', 'admin'];
 let navSeq = 0;
 const rememberedAccountKey = 'moms-touch-remembered-account-v1';
+const pwaProcessKey = 'moms-touch-pwa-process-active-v1';
 function getRememberedAccount() {
   try {
     const record = JSON.parse(localStorage.getItem(rememberedAccountKey) || 'null');
@@ -335,6 +336,12 @@ function rememberAccount(email) {
 }
 function forgetRememberedAccount() {
   localStorage.removeItem(rememberedAccountKey);
+}
+function markPwaProcessActive() {
+  if (isInstalledMobilePwa()) sessionStorage.setItem(pwaProcessKey, '1');
+}
+function clearPwaProcessActive() {
+  if (isInstalledMobilePwa()) sessionStorage.removeItem(pwaProcessKey);
 }
 function route() {
   const p = location.pathname.split('/').filter(Boolean).pop() || 'login';
@@ -1598,6 +1605,7 @@ document.addEventListener('click', async e => {
       state = result;
       const otpEmail = (_document$getElementB3 = document.getElementById('auth-email')) === null || _document$getElementB3 === void 0 ? void 0 : _document$getElementB3.value;
       if (otpEmail) rememberAccount(otpEmail);
+      markPwaProcessActive();
       if (state.user) startPresenceHeartbeat();
       otpChallengeId = '';
       go(isPortalAdmin() ? 'admin' : authDestination());
@@ -1851,6 +1859,7 @@ document.addEventListener('click', async e => {
   if (action === 'logout') {
     franchiseSuccessReference = null;
     try {
+      clearPwaProcessActive();
       if (native) await api('logout', 'POST');
       state = seed();
       notificationPromptedUser = null;
@@ -2052,7 +2061,9 @@ document.addEventListener('submit', async e => {
           state = result;
           if (kind === 'login') {
             if (data.remember_device === '1') rememberAccount(data.email);else forgetRememberedAccount();
+            markPwaProcessActive();
           }
+          if (kind === 'google-register') markPwaProcessActive();
           if (state.user) startPresenceHeartbeat();
           googleOnboardingProfile = null;
           if (state.user && !state.user.is_admin && !isNewSignup) (_window$MomsTouchInst2 = window.MomsTouchInstall) === null || _window$MomsTouchInst2 === void 0 || _window$MomsTouchInst2.showForUser(state.user.id);
@@ -2122,6 +2133,22 @@ async function init() {
   if (native) {
     try {
       state = await api('state');
+      if (isInstalledMobilePwa()) {
+        const freshPwaLogin = new URLSearchParams(location.search).get('pwa_authenticated') === '1';
+        if (freshPwaLogin) {
+          markPwaProcessActive();
+          history.replaceState(null, '', '/dashboard');
+        } else if (!sessionStorage.getItem(pwaProcessKey)) {
+          if (state.user) {
+            try {
+              await api('logout', 'POST');
+            } catch {}
+            state = seed();
+            history.replaceState(null, '', '/login');
+          }
+          markPwaProcessActive();
+        }
+      }
       if (state.user) startPresenceHeartbeat();
     } catch {
       state = seed();

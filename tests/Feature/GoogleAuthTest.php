@@ -103,7 +103,7 @@ PEM;
             'google_oauth_nonce' => 'oauth-nonce',
             'google_oauth_verifier' => 'oauth-code-verifier',
         ])->get('/auth/google/callback?state=oauth-state&code=authorization-code')
-            ->assertRedirect('/dashboard');
+            ->assertRedirect('/dashboard?pwa_authenticated=1');
 
         $this->assertAuthenticatedAs($member);
         $this->assertDatabaseHas('users', [

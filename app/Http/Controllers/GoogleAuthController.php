@@ -158,7 +158,7 @@ class GoogleAuthController extends Controller
 
             $this->completeLogin($request, $user);
 
-            return redirect('/dashboard');
+            return redirect('/dashboard?pwa_authenticated=1');
         }
 
         $request->session()->put('google_onboarding', [

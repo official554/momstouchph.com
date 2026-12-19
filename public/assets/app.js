@@ -34,6 +34,7 @@ const nav=[['dashboard','grid','Overview'],['wallet','wallet','My wallet'],['inv
 const appRoutes=[...nav.map(n=>n[0]),'login','register','forgot-password','google-onboarding','admin'];
 let navSeq=0;
 const rememberedAccountKey='moms-touch-remembered-account-v1';
+const pwaProcessKey='moms-touch-pwa-process-active-v1';
 function getRememberedAccount(){
  try{
   const record=JSON.parse(localStorage.getItem(rememberedAccountKey)||'null');
@@ -46,6 +47,12 @@ function rememberAccount(email){
 }
 function forgetRememberedAccount(){
  localStorage.removeItem(rememberedAccountKey);
+}
+function markPwaProcessActive(){
+ if(isInstalledMobilePwa())sessionStorage.setItem(pwaProcessKey,'1');
+}
+function clearPwaProcessActive(){
+ if(isInstalledMobilePwa())sessionStorage.removeItem(pwaProcessKey);
 }
 function route(){const p=location.pathname.split('/').filter(Boolean).pop()||'login';return p==='forgot-password'?'forgot':appRoutes.includes(p)?p:'login';}
 function isInstalledMobilePwa(){
@@ -663,6 +670,7 @@ if(action==='otp-verify'){
   state=result;
   const otpEmail=document.getElementById('auth-email')?.value;
   if(otpEmail)rememberAccount(otpEmail);
+  markPwaProcessActive();
   if(state.user)startPresenceHeartbeat();
   otpChallengeId='';
   go(isPortalAdmin()?'admin':authDestination());
@@ -760,7 +768,7 @@ if(action==='event-menu'){go('menu');return;}
 if(action==='menu-filter'){menuFilter=id;render();return;}
 if(action==='export-activity'){try{await exportActivity(el.dataset.kind);}catch(error){toast(error.message);}return;}
 if(action==='password'){const inp=$('#auth-password');inp.type=inp.type==='password'?'text':'password';el.setAttribute('aria-label',inp.type==='password'?'Show password':'Hide password');el.setAttribute('aria-pressed',String(inp.type==='text'));return;}
-if(action==='logout'){franchiseSuccessReference=null;try{if(native)await api('logout','POST');state=seed();notificationPromptedUser=null;clearAdminCache();go('login');toast('You’ve signed out. See you soon.');}catch(err){toast(err.message);}return;}
+if(action==='logout'){franchiseSuccessReference=null;try{clearPwaProcessActive();if(native)await api('logout','POST');state=seed();notificationPromptedUser=null;clearAdminCache();go('login');toast('You’ve signed out. See you soon.');}catch(err){toast(err.message);}return;}
 if(action==='event'){const ev=events.find(v=>String(v.id)===id);if(!ev)return;if(ev.url||ev.summary?.length){openArticleModal(ev);return;}openModal(`<div class="modal-visual" style="background:${ev.style==='brown'?'#eadbc1':'#f8e5b4'}"><img src="${imageUrl(ev.image)}" alt="${ev.imageAlt||'Mom’s Touch favorite'}"></div><div class="eyebrow" style="color:#ba934b;margin-bottom:11px">${ev.tag}</div><h2 id="dialog-title">${ev.title}</h2><p>${ev.desc}</p><div class="detail-row"><span>Event period</span><strong style="font-size:10px">${ev.date}</strong></div><p class="fineprint" style="margin-bottom:20px!important">Illustrative event for this portal preview. This is not a live promotion.</p><button class="btn btn-dark" data-action="close">Sounds good ${I('check')}</button>`,true);return;}
 if(action==='menu-detail'){const m=menu.find(x=>x.id===id);if(!m)return;openModal(`<div class="modal-visual menu-detail-visual"><img src="${imageUrl(m.image)}" alt="${m.name}"></div><div class="eyebrow" style="color:#b18b40;margin-bottom:12px">${m.cat}</div><h2 id="dialog-title">${m.name}</h2><p>${m.desc}</p><p class="fineprint" style="margin-bottom:20px!important">Product photography is illustrative. Please check local availability, ingredients, and allergen information before ordering.</p><button class="btn btn-dark" data-action="close">Back to the good stuff ${I('arrow')}</button>`);return;}
 if(action==='search'){openModal('<h2 id="dialog-title">Find your good thing.</h2><div class="search-field">'+I('search')+'<input id="portal-search" type="search" placeholder="Search events and menu favorites" aria-label="Search events and menu favorites" autocomplete="off"></div><div id="search-results"></div>');searchResults('');$('#portal-search').focus();return;}
@@ -844,7 +852,9 @@ if(form.id==='auth-form'){
    if(kind==='login'){
     if(data.remember_device==='1')rememberAccount(data.email);
     else forgetRememberedAccount();
+    markPwaProcessActive();
    }
+   if(kind==='google-register')markPwaProcessActive();
    if(state.user)startPresenceHeartbeat();
    googleOnboardingProfile=null;
    if(state.user&&!state.user.is_admin&&!isNewSignup)window.MomsTouchInstall?.showForUser(state.user.id);
@@ -873,7 +883,26 @@ async function init(){
  const initialNavigationToken=navSeq;
  showPortalLoader(2000);
  splashLoginPending=preloadSplashLogin();
- if(native){try{state=await api('state');if(state.user)startPresenceHeartbeat();}catch{state=seed();serverError=true;}}
+ if(native){
+  try{
+   state=await api('state');
+   if(isInstalledMobilePwa()){
+    const freshPwaLogin=new URLSearchParams(location.search).get('pwa_authenticated')==='1';
+    if(freshPwaLogin){
+     markPwaProcessActive();
+     history.replaceState(null,'','/dashboard');
+    }else if(!sessionStorage.getItem(pwaProcessKey)){
+     if(state.user){
+      try{await api('logout','POST');}catch{}
+      state=seed();
+      history.replaceState(null,'','/login');
+     }
+     markPwaProcessActive();
+    }
+   }
+   if(state.user)startPresenceHeartbeat();
+  }catch{state=seed();serverError=true;}
+ }
  if(native&&state.user&&!state.user.is_admin&&!state.user.is_dummy&&isStandaloneMode()&&!state.user.home_screen_added){
   try{await api('home-screen/mark-added','POST',{}, {'X-Home-Screen-Standalone':'true'});}catch(error){console.warn('Home Screen status could not be recorded.',error);}
  }
