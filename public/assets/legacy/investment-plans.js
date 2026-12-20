@@ -46,7 +46,7 @@ function rateLabel(bps) {
   return (bps / 100).toFixed(2) + '%';
 }
 function investmentStatus(inv) {
-  return inv.status === 'active' ? 'Active' : inv.status === 'completed' ? 'Term completed' : 'Legacy · terms unset';
+  return inv.status === 'active' ? 'Active' : inv.status === 'completed' ? 'Term completed' : inv.status === 'stopped' ? 'Stopped' : inv.status === 'pending_rate' ? 'Pending verification' : 'Legacy · terms unset';
 }
 function freshInvestment(plan, amount, id, at = Date.now()) {
   return {

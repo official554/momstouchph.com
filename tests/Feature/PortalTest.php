@@ -353,7 +353,7 @@ class PortalTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_remembered_member_session_does_not_trigger_undefined_idle_limit(): void
+    public function test_member_session_with_no_persistent_remember_value_does_not_trigger_idle_limit(): void
     {
         $member = $this->member();
 

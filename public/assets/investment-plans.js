@@ -8,7 +8,7 @@ const investmentPlanImages={select:'fillet.webp',prime:'burger.webp',signature:'
 function investmentPlanRangeLabel(plan){return `${cash(plan.min)}${plan.max===null?' and above':`–${cash(plan.max)}`}`;}
 function dailyInterestCents(principal,rateBps){return Math.floor((principal*rateBps+5000)/10000);}
 function rateLabel(bps){return (bps/100).toFixed(2)+'%';}
-function investmentStatus(inv){return inv.status==='active'?'Active':inv.status==='completed'?'Term completed':'Legacy · terms unset';}
+function investmentStatus(inv){return inv.status==='active'?'Active':inv.status==='completed'?'Term completed':inv.status==='stopped'?'Stopped':inv.status==='pending_rate'?'Pending verification':'Legacy · terms unset';}
 function freshInvestment(plan,amount,id,at=Date.now()){
   return {id,name:plan.name,plan:plan.id,amount,rate_bps:plan.rateBps,term_days:plan.days,credited_days:0,
     started_at:new Date(at).toISOString(),matures_at:new Date(at+plan.days*86400000).toISOString(),created_at:new Date(at).toISOString(),

@@ -60,7 +60,12 @@ class KoreaRaffleTest extends TestCase
             ->assertJsonPath('claimedToday', false);
 
         $this->travelTo(Carbon::parse('2026-11-29 12:00:00', KoreaRaffleService::TIMEZONE));
-        $this->actingAs($member)->postJson('/portal/promotions/korea-raffle/claim')
+        $this->actingAs($member)
+            ->withSession([
+                'authenticated_at' => now()->timestamp,
+                'authenticated_last_activity_at' => now()->timestamp,
+            ])
+            ->postJson('/portal/promotions/korea-raffle/claim')
             ->assertCreated()
             ->assertJsonCount(2, 'tickets')
             ->assertJsonPath('claimedToday', true);
@@ -87,29 +92,64 @@ class KoreaRaffleTest extends TestCase
         $this->assertDatabaseCount('korea_raffle_tickets', 0);
     }
 
-    public function test_admin_and_dummy_accounts_cannot_claim_even_with_an_active_investment(): void
+    public function test_pending_investment_shows_a_specific_raffle_verification_message(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-28 12:00:00', KoreaRaffleService::TIMEZONE));
+        $member = User::factory()->create();
+        Wallet::create(['user_id' => $member->id]);
+        InvestmentAllocation::create([
+            'reference' => (string) Str::uuid(),
+            'user_id' => $member->id,
+            'plan' => 'select',
+            'amount_cents' => 500000,
+            'status' => 'pending_rate',
+        ]);
+
+        $this->actingAs($member)
+            ->getJson('/portal/promotions/korea-raffle')
+            ->assertOk()
+            ->assertJsonPath('eligible', false)
+            ->assertJsonPath('message', 'Your investment is pending verification. It must be active before you can claim a raffle ticket.');
+        $this->postJson('/portal/promotions/korea-raffle/claim')->assertForbidden();
+    }
+
+    public function test_admin_accounts_cannot_claim_but_dummy_accounts_can_claim_with_an_active_investment(): void
     {
         $this->travelTo(Carbon::parse('2026-11-28 12:00:00', KoreaRaffleService::TIMEZONE));
 
-        foreach ([['is_admin' => true], ['is_dummy' => true]] as $attributes) {
-            $account = User::factory()->create($attributes);
-            Wallet::create(['user_id' => $account->id]);
-            InvestmentAllocation::create([
-                'reference' => (string) Str::uuid(),
-                'user_id' => $account->id,
-                'plan' => 'select',
-                'amount_cents' => 500000,
-                'status' => 'active',
-            ]);
+        $admin = User::factory()->create(['is_admin' => true]);
+        Wallet::create(['user_id' => $admin->id]);
+        InvestmentAllocation::create([
+            'reference' => (string) Str::uuid(),
+            'user_id' => $admin->id,
+            'plan' => 'select',
+            'amount_cents' => 500000,
+            'status' => 'active',
+        ]);
 
-            $this->actingAs($account)
-                ->getJson('/portal/promotions/korea-raffle')
-                ->assertOk()
-                ->assertJsonPath('eligible', false);
-            $this->postJson('/portal/promotions/korea-raffle/claim')->assertForbidden();
-        }
+        $this->actingAs($admin)
+            ->getJson('/portal/promotions/korea-raffle')
+            ->assertOk()
+            ->assertJsonPath('eligible', false);
+        $this->postJson('/portal/promotions/korea-raffle/claim')->assertForbidden();
 
-        $this->assertDatabaseCount('korea_raffle_tickets', 0);
+        $dummy = User::factory()->create(['is_dummy' => true]);
+        Wallet::create(['user_id' => $dummy->id]);
+        InvestmentAllocation::create([
+            'reference' => (string) Str::uuid(),
+            'user_id' => $dummy->id,
+            'plan' => 'select',
+            'amount_cents' => 500000,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($dummy)
+            ->getJson('/portal/promotions/korea-raffle')
+            ->assertOk()
+            ->assertJsonPath('eligible', true);
+        $this->postJson('/portal/promotions/korea-raffle/claim')->assertCreated();
+
+        $this->assertDatabaseCount('korea_raffle_tickets', 1);
     }
 
     public function test_claims_are_open_through_january_27_but_not_afterwards(): void

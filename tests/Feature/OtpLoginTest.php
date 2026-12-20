@@ -14,7 +14,7 @@ class OtpLoginTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_password_login_can_remember_device_for_thirty_days(): void
+    public function test_password_login_uses_a_secure_session_without_persistent_remembering(): void
     {
         $member = User::factory()->create([
             'email' => 'remembered-member@example.test',
@@ -29,9 +29,7 @@ class OtpLoginTest extends TestCase
         ])->assertOk();
 
         $this->assertAuthenticatedAs($member);
-        $rememberedUntil = session('remembered_until');
-        $this->assertIsInt($rememberedUntil);
-        $this->assertGreaterThanOrEqual(now()->addDays(29)->timestamp, $rememberedUntil);
+        $this->assertFalse(session()->has('remembered_until'));
     }
 
     public function test_password_login_first_creates_push_challenge_before_authentication(): void
@@ -64,7 +62,7 @@ class OtpLoginTest extends TestCase
         $cacheKey = 'portal:otp:'.hash('sha256', $challengeId);
         $challenge = Cache::get($cacheKey);
         $this->assertIsArray($challenge);
-        $this->assertTrue($challenge['remember_device']);
+        $this->assertFalse($challenge['remember_device']);
 
         $challenge['otp_hash'] = Hash::make('654321');
         Cache::put($cacheKey, $challenge, now()->addMinutes(5));

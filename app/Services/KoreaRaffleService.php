@@ -22,6 +22,7 @@ class KoreaRaffleService
             ->orderByDesc('id')
             ->get();
         $eligible = $this->isEligible($user);
+        $message = $eligible ? null : $this->eligibilityMessage($user);
 
         return [
             'authenticated' => true,
@@ -29,7 +30,7 @@ class KoreaRaffleService
             'phase' => $this->phase($today),
             'today' => $today,
             'claimedToday' => $tickets->contains(fn (KoreaRaffleTicket $ticket) => $ticket->claim_date->format('Y-m-d') === $today),
-            'message' => $eligible ? null : 'A verified active investment is required to claim a raffle ticket.',
+            'message' => $message,
             'tickets' => $tickets->map(fn (KoreaRaffleTicket $ticket) => [
                 'id' => $ticket->ticket_code,
                 'date' => $ticket->claim_date->format('Y-m-d'),
@@ -88,6 +89,32 @@ class KoreaRaffleService
                 ->exists();
     }
 
+    public function eligibilityMessage(User $user): string
+    {
+        if ($user->is_admin) {
+            return 'Raffle tickets are available to member accounts only.';
+        }
+
+        $allocations = InvestmentAllocation::query()
+            ->where('user_id', $user->id)
+            ->get(['status']);
+
+        if ($allocations->isEmpty()) {
+            return 'A verified active investment is required to claim a raffle ticket.';
+        }
+        if ($allocations->contains(fn (InvestmentAllocation $allocation) => $allocation->status === 'pending_rate')) {
+            return 'Your investment is pending verification. It must be active before you can claim a raffle ticket.';
+        }
+        if ($allocations->contains(fn (InvestmentAllocation $allocation) => $allocation->status === 'stopped')) {
+            return 'Your investment has been stopped. A verified active investment is required to claim raffle tickets.';
+        }
+        if ($allocations->contains(fn (InvestmentAllocation $allocation) => $allocation->status === 'completed')) {
+            return 'Your investment term has completed. A verified active investment is required to claim raffle tickets.';
+        }
+
+        return 'A verified active investment is required to claim a raffle ticket.';
+    }
+
     public function phase(string $date): string
     {
         if ($date < self::START_DATE) {
@@ -99,6 +126,6 @@ class KoreaRaffleService
 
     private function isMember(User $user): bool
     {
-        return ! $user->is_admin && ! $user->is_dummy;
+        return ! $user->is_admin;
     }
 }

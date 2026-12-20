@@ -28,13 +28,7 @@ class EnforceAuthenticatedSessionLifetime
                 ? self::ADMIN_MAX_SESSION_AGE_SECONDS
                 : self::MEMBER_MAX_SESSION_AGE_SECONDS;
             $memberIdleLimit = max(1, (int) config('portal.member_session_idle_minutes', 15)) * 60;
-            $rememberedUntil = $request->session()->get('remembered_until');
-            if (is_numeric($rememberedUntil) && $now < (int) $rememberedUntil) {
-                $maxAge = max($maxAge, (int) $rememberedUntil - (int) $startedAt);
-                $memberIdleLimit = ! $user->is_admin
-                    ? max($memberIdleLimit, 30 * 24 * 60 * 60)
-                    : $memberIdleLimit;
-            }
+            $request->session()->forget('remembered_until');
 
             $lastActivityAt = $request->session()->get('authenticated_last_activity_at');
 

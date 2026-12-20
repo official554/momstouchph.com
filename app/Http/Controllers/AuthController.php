@@ -111,11 +111,10 @@ class AuthController extends Controller
         }
 
         Cache::forget($cacheKey);
-        $rememberDevice = (bool) ($challenge['remember_device'] ?? true);
-        Auth::login($user, $rememberDevice);
+        Auth::login($user, false);
         $request->session()->regenerate();
         $request->session()->put('authenticated_at', now()->timestamp);
-        $request->session()->put('remembered_until', now()->addDays(30)->timestamp);
+        $request->session()->forget('remembered_until');
         app(MemberSignInRecorder::class)->record($request, $user);
         app(InvestmentReminderService::class)->sendIfEligible($user);
 
@@ -127,12 +126,10 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string', 'max:128'],
-            'remember_device' => ['sometimes', 'boolean'],
             'challenge_otp' => ['sometimes', 'boolean'],
         ]);
-        $rememberDevice = (bool) ($credentials['remember_device'] ?? true);
+        $rememberDevice = false;
         $challengeOtp = (bool) ($credentials['challenge_otp'] ?? false);
-        unset($credentials['remember_device']);
         unset($credentials['challenge_otp']);
         $email = (string) $credentials['email'];
         $accountKey = 'portal-login-account:' . sha1($email);

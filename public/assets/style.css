@@ -1408,6 +1408,33 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
  transform:translateY(0) scale(.97);
  transition-duration:75ms;
 }
+.secure-session-note{display:inline-flex;align-items:center;gap:6px;color:#7b7468;font-size:10px;font-weight:700}
+.secure-session-note svg{width:14px;height:14px}
+.dashboard-attention{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;margin:0 0 22px;padding:16px 18px;border:1px solid #eee2c5;border-radius:16px;background:#fffaf0}
+.dashboard-attention-icon{display:grid;width:42px;height:42px;place-items:center;border-radius:50%;background:#fff0c9;color:#9b6812}
+.dashboard-attention-icon svg{width:20px;height:20px}
+.dashboard-attention strong{display:block;margin:2px 0;font-size:14px}
+.dashboard-attention p{margin:2px 0 0;color:#777160;font-size:11px}
+.member-request-main{min-width:0}
+.request-timeline{display:grid;gap:0;margin:14px 0 0;padding:0;list-style:none}
+.request-timeline li{position:relative;display:grid;grid-template-columns:16px 1fr;gap:9px;min-height:44px}
+.request-timeline li:not(:last-child):before{content:"";position:absolute;left:7px;top:15px;bottom:-2px;width:2px;background:#e8e4da}
+.request-timeline li>span{z-index:1;width:10px;height:10px;margin-top:4px;border:2px solid #aaa69c;border-radius:50%;background:white}
+.request-timeline li.complete>span,.request-timeline li.current>span{border-color:#e5aa32;background:#e5aa32}
+.request-timeline li.rejected>span{border-color:#c66b66;background:#c66b66}
+.request-timeline li strong{display:block;font-size:11px}
+.request-timeline li small{display:block;margin-top:2px;color:#777160;font-size:9px}
+.portal-skeleton{padding:24px}
+.portal-skeleton .skeleton-line,.portal-skeleton .skeleton-card{border-radius:12px;background:linear-gradient(90deg,#f1eee7 25%,#faf8f3 50%,#f1eee7 75%);background-size:200% 100%;animation:skeleton-shift 1.2s infinite}
+.portal-skeleton .skeleton-line{width:32%;height:18px;margin-bottom:18px}
+.portal-skeleton-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.portal-skeleton .skeleton-card{height:150px}
+@keyframes skeleton-shift{to{background-position:-200% 0}}
+@media(max-width:700px){
+ .dashboard-attention{grid-template-columns:auto 1fr}
+ .dashboard-attention .btn{grid-column:1/-1;width:100%}
+ .portal-skeleton-grid{grid-template-columns:1fr}
+}
 @media(prefers-reduced-motion:reduce){
  .member-dashboard .wallet-bottom button,.member-dashboard .banner-copy .btn-dark,.member-feature-page .wallet-bottom button,.member-feature-page .event-card{transition:none!important}
  .member-dashboard .wallet-bottom button:hover:not(:disabled),.member-dashboard .wallet-bottom button:active:not(:disabled),.member-dashboard .banner-copy .btn-dark:hover:not(:disabled),.member-dashboard .banner-copy .btn-dark:active:not(:disabled),.member-feature-page .wallet-bottom button:hover:not(:disabled),.member-feature-page .wallet-bottom button:active:not(:disabled),.member-feature-page .event-card:hover:not(:disabled),.member-feature-page .event-card:active:not(:disabled){transform:none}
