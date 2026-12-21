@@ -301,6 +301,41 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
         return response()->json(['message' => 'Signed out.', 'csrf' => csrf_token()]);
     }
+    public function changePassword(Request $request, PortalController $portal): JsonResponse
+    {
+        $input = $request->validate([
+            'current_password' => ['required', 'string', 'max:128'],
+            'password' => ['required', 'confirmed', 'max:128', Rules\Password::min(8)],
+        ]);
+        $user = DB::transaction(function () use ($request, $input): User {
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($user->must_change_password, 409, 'A temporary password change is not required.');
+            if (! Hash::check($input['current_password'], $user->password)) {
+                throw ValidationException::withMessages([
+                    'current_password' => 'The temporary password is incorrect.',
+                ]);
+            }
+            if (Hash::check($input['password'], $user->password)) {
+                throw ValidationException::withMessages([
+                    'password' => 'Choose a password different from the temporary password.',
+                ]);
+            }
+
+            $user->forceFill([
+                'password' => Hash::make($input['password']),
+                'must_change_password' => false,
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            return $user;
+        });
+        $request->setUserResolver(static fn (): User => $user);
+        $request->session()->regenerate();
+        $request->session()->put('authenticated_at', now()->timestamp);
+        $request->session()->forget('remembered_until');
+
+        return $portal->state($request);
+    }
     public function forgot(Request $request): JsonResponse
     {
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
@@ -316,7 +351,11 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', 'max:128', Rules\Password::min(8)],
         ]);
         $status = Password::reset($input, function (User $user, string $password) {
-            $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
+            $user->forceFill([
+                'password' => Hash::make($password),
+                'must_change_password' => false,
+                'remember_token' => Str::random(60),
+            ])->save();
             event(new PasswordReset($user));
         });
         if ($status !== Password::PASSWORD_RESET) {

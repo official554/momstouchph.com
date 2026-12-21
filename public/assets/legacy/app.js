@@ -315,7 +315,7 @@ const depositBankLogos = {
   palawan_pay: '/assets/Palawan%20Pay.svg?v=20261127-palawan-pay'
 };
 const nav = [['dashboard', 'grid', 'Overview'], ['wallet', 'wallet', 'My wallet'], ['investments', 'trend', 'Investments'], ['events', 'events', 'Events & Promotions'], ['franchising', 'store', 'Franchising'], ['menu', 'burger', 'Our menu'], ['account', 'user', 'My account']];
-const appRoutes = [...nav.map(n => n[0]), 'login', 'register', 'forgot-password', 'google-onboarding', 'admin'];
+const appRoutes = [...nav.map(n => n[0]), 'login', 'register', 'forgot-password', 'google-onboarding', 'change-password', 'admin'];
 let navSeq = 0;
 const rememberedAccountKey = 'moms-touch-remembered-account-v1';
 const pwaProcessKey = 'moms-touch-pwa-process-active-v1';
@@ -635,6 +635,11 @@ async function api(path, method = 'GET', body, extraHeaders = {}) {
     message: 'Unable to reach the portal. Please try again.'
   }));
   if (data.csrf) window.PORTAL_CONFIG.csrf = data.csrf;
+  if (r.status === 423 && data.must_change_password && state.user) {
+    state.user.must_change_password = true;
+    closeModal();
+    go('change-password');
+  }
   if (!r.ok) {
     if (r.status === 401 && state.user) {
       state.user = null;
@@ -970,6 +975,10 @@ function account() {
   const pushPanel = `<section class="profile-panel" id="phone-push-panel" style="margin-top:20px"><h3>Phone notifications</h3><p>Get alerts for interest credits, deposits, withdrawals, investments, and up to two Korea raffle reminders daily while the promotion is active (10:00 AM and 6:00 PM Philippine time). Alerts may appear on your lock screen; you can turn them off here or in your device settings.</p><p>On iPhone or iPad, allow badges for Mom’s Touch in Settings → Notifications to show a number on the Home Screen icon.</p><p id="phone-push-status" class="muted" role="status" aria-live="polite">Checking this device…</p><button id="phone-push-button" class="btn btn-outline" type="button" data-push-action="enable">Enable on this device</button></section>`;
   return markup.replace('<div class="rate-note" style="margin-top:20px">', pushPanel + '<div class="rate-note" style="margin-top:20px">');
 }
+function passwordChangePage() {
+  var _state$user4;
+  return `<div class="auth-page auth-login"><section class="auth-story"><a href="https://momstouchph.com" target="_blank" rel="noopener noreferrer" aria-label="Mom’s Touch Philippines website">${brand()}</a><div class="story-copy"><div class="eyebrow">YOUR ACCOUNT, YOUR PASSWORD</div><h1>One quick security step.</h1><p>Choose a new password before continuing to your member space.</p></div><div class="auth-food"><img src="/assets/burger.webp" alt="Mom’s Touch chicken burger"></div><div class="story-foot">Made with care. Shared with you.</div></section><section class="auth-form-wrap"><div class="auth-content"><div class="eyebrow">PASSWORD UPDATE REQUIRED</div><h2>Set a new password</h2><p>Hello ${esc(((_state$user4 = state.user) === null || _state$user4 === void 0 ? void 0 : _state$user4.name) || '')}. Enter the temporary password provided by the administrator, then choose your own password.</p><form id="password-change-form"><fieldset class="auth-fields"><div class="field"><label for="temporary-password">Temporary password</label><input id="temporary-password" name="current_password" type="password" required maxlength="128" autocomplete="current-password"></div><div class="field"><label for="new-password">New password</label><input id="new-password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></div><div class="field"><label for="new-password-confirmation">Confirm new password</label><input id="new-password-confirmation" name="password_confirmation" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></div><div class="form-message" role="alert"></div><button class="btn btn-dark" type="submit">Save new password ${I('check')}</button><button class="btn btn-outline" type="button" data-action="logout">${I('logout')}Sign out</button></fieldset></form></div></section></div>`;
+}
 function authPage(page) {
   var _window$PORTAL_CONFIG5, _window$PORTAL_CONFIG6, _window$PORTAL_CONFIG7, _window$PORTAL_CONFIG8;
   const googleSignup = page === 'google-onboarding',
@@ -1139,6 +1148,7 @@ async function autoFillOtpFromPush() {
   history.replaceState(null, '', '/login');
 }
 function render() {
+  var _state$user5;
   let p = route();
   const auth = ['login', 'register', 'forgot', 'google-onboarding'];
   if (location.pathname === '/') {
@@ -1150,6 +1160,12 @@ function render() {
   if (!state.user && !auth.includes(p)) {
     history.replaceState(null, '', '/login');
     p = 'login';
+  } else if ((_state$user5 = state.user) !== null && _state$user5 !== void 0 && _state$user5.must_change_password && p !== 'change-password') {
+    history.replaceState(null, '', '/change-password');
+    p = 'change-password';
+  } else if (state.user && !state.user.must_change_password && p === 'change-password') {
+    history.replaceState(null, '', isPortalAdmin() ? '/admin' : '/dashboard');
+    p = isPortalAdmin() ? 'admin' : 'dashboard';
   } else if (isPortalAdmin() && !auth.includes(p) && p !== 'admin') {
     history.replaceState(null, '', '/admin');
     p = 'admin';
@@ -1177,9 +1193,10 @@ function render() {
     register: 'Join the Club',
     forgot: 'Password Reset',
     'google-onboarding': 'Join the Club',
+    'change-password': 'Set a New Password',
     admin: 'Administration'
   }[p]} — Mom’s Touch`;
-  $('#app').innerHTML = auth.includes(p) ? authPage(p) : p === 'admin' ? adminShell(adminPage()) : shell({
+  $('#app').innerHTML = auth.includes(p) ? authPage(p) : p === 'change-password' ? passwordChangePage() : p === 'admin' ? adminShell(adminPage()) : shell({
     dashboard,
     wallet,
     investments,
@@ -1464,11 +1481,11 @@ function setButtonLoading(btn, loading) {
   btn.setAttribute('aria-busy', String(loading));
 }
 function showDepositQr(bank) {
-  var _window$PORTAL_CONFIG1, _state$user4;
+  var _window$PORTAL_CONFIG1, _state$user6;
   if (!pendingDeposit || isLoading || !depositBankLabels[bank]) return;
   pendingDeposit.bank = bank;
   const demoMode = Boolean((_window$PORTAL_CONFIG1 = window.PORTAL_CONFIG) === null || _window$PORTAL_CONFIG1 === void 0 ? void 0 : _window$PORTAL_CONFIG1.demo_deposit_qr);
-  const needsReceipt = !((_state$user4 = state.user) !== null && _state$user4 !== void 0 && _state$user4.is_dummy);
+  const needsReceipt = !((_state$user6 = state.user) !== null && _state$user6 !== void 0 && _state$user6.is_dummy);
   const instructions = demoMode ? 'This is a demo QR and cannot receive or credit real payments. Click Done to submit a demo request. Closing this window cancels it.' : 'Pay using this QR and keep your receipt. After completing payment, click Done to submit your deposit request for admin review. Closing this window cancels it.';
   openModal(`<h2 id="dialog-title" class="deposit-qr-accessible-title">${esc(depositBankLabels[bank])} payment QR</h2><img class="deposit-test-qr" src="${depositQrImages[bank]}" width="320" height="320" alt="${esc(depositBankLabels[bank])} payment QR code"><div class="deposit-qr-details">${demoMode ? `<div class="demo-notice" role="alert" style="color:#ad4b38">${I('shield')} DEMO MODE — do not make a real payment.</div>` : ''}<p class="deposit-qr-amount">Amount: <strong>${cash(moneyCents(pendingDeposit.amount))}</strong></p><p class="deposit-qr-instructions">${esc(instructions)}</p>${needsReceipt ? '<div class="field deposit-receipt-field"><label for="deposit-receipt">Upload receipt photo or screenshot</label><input id="deposit-receipt" name="receipt" type="file" accept="image/*" required><small>Required · JPG, PNG, or WebP · up to 10 MB</small></div>' : ''}<button class="btn btn-dark" type="button" data-action="deposit-confirm" aria-label="Done and submit deposit request"${needsReceipt ? ' disabled' : ''}>Done ${I('check')}</button></div>`, false, 'deposit-qr-modal');
   const receiptInput = document.getElementById('deposit-receipt');
@@ -1481,10 +1498,10 @@ function showDepositQr(bank) {
   }
 }
 async function submitDepositRequest(button) {
-  var _state$user5, _receiptInput$files2;
+  var _state$user7, _receiptInput$files2;
   if (!(pendingDeposit !== null && pendingDeposit !== void 0 && pendingDeposit.bank) || isLoading) return;
   const receiptInput = document.getElementById('deposit-receipt');
-  if (!((_state$user5 = state.user) !== null && _state$user5 !== void 0 && _state$user5.is_dummy) && !(receiptInput !== null && receiptInput !== void 0 && (_receiptInput$files2 = receiptInput.files) !== null && _receiptInput$files2 !== void 0 && _receiptInput$files2.length)) {
+  if (!((_state$user7 = state.user) !== null && _state$user7 !== void 0 && _state$user7.is_dummy) && !(receiptInput !== null && receiptInput !== void 0 && (_receiptInput$files2 = receiptInput.files) !== null && _receiptInput$files2 !== void 0 && _receiptInput$files2.length)) {
     toast('Upload your payment receipt photo or screenshot before clicking Done.');
     return;
   }
@@ -1492,7 +1509,7 @@ async function submitDepositRequest(button) {
   isLoading = true;
   setButtonLoading(button, true);
   try {
-    var _receiptInput$files3, _state$user6, _window$MomsTouchRece;
+    var _receiptInput$files3, _state$user8, _window$MomsTouchRece;
     const body = new FormData();
     body.append('type', 'deposit');
     body.append('amount', pending.amount);
@@ -1511,7 +1528,7 @@ async function submitDepositRequest(button) {
       fee: 0,
       referenceNumber: request.reference,
       createdAt: request.created_at,
-      userName: (_state$user6 = state.user) === null || _state$user6 === void 0 ? void 0 : _state$user6.name,
+      userName: (_state$user8 = state.user) === null || _state$user8 === void 0 ? void 0 : _state$user8.name,
       status: request.status === 'approved' ? 'completed' : request.status === 'rejected' ? 'rejected' : 'pending'
     };
     pendingDeposit = null;
@@ -1670,7 +1687,7 @@ document.addEventListener('click', async e => {
       return;
     }
     try {
-      var _document$getElementB2;
+      var _document$getElementB2, _state$user9;
       el.disabled = true;
       const result = await api('otp/verify', 'POST', {
         challenge_id: otpChallengeId,
@@ -1680,12 +1697,12 @@ document.addEventListener('click', async e => {
       const otpEmail = (_document$getElementB2 = document.getElementById('auth-email')) === null || _document$getElementB2 === void 0 ? void 0 : _document$getElementB2.value;
       if (otpEmail) rememberAccount(otpEmail);
       markPwaProcessActive();
-      if (state.user) startPresenceHeartbeat();
+      if (state.user && !state.user.must_change_password) startPresenceHeartbeat();
       otpChallengeId = '';
       pendingPushOtp = null;
       clearPendingPushOtp();
       go(isPortalAdmin() ? 'admin' : authDestination());
-      toast(isPortalAdmin() ? 'Welcome to administration.' : 'Welcome to your member space.');
+      toast((_state$user9 = state.user) !== null && _state$user9 !== void 0 && _state$user9.must_change_password ? 'Set a new password to continue.' : isPortalAdmin() ? 'Welcome to administration.' : 'Welcome to your member space.');
     } catch (error) {
       errorIn(document.getElementById('auth-form'), error.message);
     } finally {
@@ -1724,8 +1741,8 @@ document.addEventListener('click', async e => {
     return;
   }
   if (action === 'home-screen-install-help') {
-    var _state$user7, _window$MomsTouchInst;
-    const userId = (_state$user7 = state.user) === null || _state$user7 === void 0 ? void 0 : _state$user7.id;
+    var _state$user0, _window$MomsTouchInst;
+    const userId = (_state$user0 = state.user) === null || _state$user0 === void 0 ? void 0 : _state$user0.id;
     closeModal();
     if (userId) (_window$MomsTouchInst = window.MomsTouchInstall) === null || _window$MomsTouchInst === void 0 || _window$MomsTouchInst.showForUser(userId);
     return;
@@ -2029,7 +2046,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('submit', async e => {
   const form = e.target;
-  if (!['auth-form', 'money-form', 'profile-form', 'referral-code-form', 'franchise-form', 'withdrawal-account-form'].includes(form.id)) return;
+  if (!['auth-form', 'money-form', 'profile-form', 'referral-code-form', 'franchise-form', 'withdrawal-account-form', 'password-change-form'].includes(form.id)) return;
   e.preventDefault();
   if (isLoading) return;
   const data = Object.fromEntries(new FormData(form));
@@ -2066,13 +2083,13 @@ document.addEventListener('submit', async e => {
       closeModal();
       render();
       if (form.dataset.type === 'invest') {
-        var _window$MomsTouchRece2, _state$user8;
+        var _window$MomsTouchRece2, _state$user1;
         const transaction = result.completed_transaction;
         const receiptShown = transaction && ((_window$MomsTouchRece2 = window.MomsTouchReceipt) === null || _window$MomsTouchRece2 === void 0 ? void 0 : _window$MomsTouchRece2.show({
           type: 'investment',
           amount: Number(transaction.amount) / 100,
           fee: 0,
-          userName: (_state$user8 = state.user) === null || _state$user8 === void 0 ? void 0 : _state$user8.name,
+          userName: (_state$user1 = state.user) === null || _state$user1 === void 0 ? void 0 : _state$user1.name,
           toName: 'Mom’s Touch Investment Plan',
           toDescription: transaction.description,
           method: 'Wallet balance',
@@ -2082,6 +2099,11 @@ document.addEventListener('submit', async e => {
         }));
         if (!receiptShown) toast('Your investment was recorded, but its receipt could not be displayed. You can view it in My Investments.');
       } else toast('Your request was submitted for admin review.');
+    }
+    if (form.id === 'password-change-form') {
+      state = await api('password/change', 'POST', data);
+      go('dashboard');
+      toast('Your password has been updated.');
     }
     if (form.id === 'profile-form') {
       const name = data.name.trim();
@@ -2133,19 +2155,19 @@ document.addEventListener('submit', async e => {
           }
           toast(result.message);
         } else {
-          var _window$MomsTouchInst2;
+          var _window$MomsTouchInst2, _state$user10;
           state = result;
           if (kind === 'login') {
             if (data.remember_device === '1') rememberAccount(data.email);else forgetRememberedAccount();
             markPwaProcessActive();
           }
           if (kind === 'google-register') markPwaProcessActive();
-          if (state.user) startPresenceHeartbeat();
+          if (state.user && !state.user.must_change_password) startPresenceHeartbeat();
           googleOnboardingProfile = null;
-          if (state.user && !state.user.is_admin && !isNewSignup) (_window$MomsTouchInst2 = window.MomsTouchInstall) === null || _window$MomsTouchInst2 === void 0 || _window$MomsTouchInst2.showForUser(state.user.id);
+          if (state.user && !state.user.must_change_password && !state.user.is_admin && !isNewSignup) (_window$MomsTouchInst2 = window.MomsTouchInstall) === null || _window$MomsTouchInst2 === void 0 || _window$MomsTouchInst2.showForUser(state.user.id);
           go(isPortalAdmin() ? 'admin' : authDestination());
-          toast(isPortalAdmin() ? 'Welcome to administration.' : 'Welcome to your member space.');
-          if (isNewSignup && state.user && !state.user.is_admin) window.setTimeout(openHomeScreenBonusWelcome, 500);else if (state.user && !state.user.is_admin) {
+          toast((_state$user10 = state.user) !== null && _state$user10 !== void 0 && _state$user10.must_change_password ? 'Set a new password to continue.' : isPortalAdmin() ? 'Welcome to administration.' : 'Welcome to your member space.');
+          if (isNewSignup && state.user && !state.user.is_admin) window.setTimeout(openHomeScreenBonusWelcome, 500);else if (state.user && !state.user.must_change_password && !state.user.is_admin) {
             window.setTimeout(() => maybeShowDailyPromotionPopup(), 700);
             window.setTimeout(() => maybeShowHomeScreenNotificationPrompt(), 700);
           }
@@ -2229,13 +2251,13 @@ async function init() {
           markPwaProcessActive();
         }
       }
-      if (state.user) startPresenceHeartbeat();
+      if (state.user && !state.user.must_change_password) startPresenceHeartbeat();
     } catch {
       state = seed();
       serverError = true;
     }
   }
-  if (native && state.user && !state.user.is_admin && !state.user.is_dummy && isStandaloneMode() && !state.user.home_screen_added) {
+  if (native && state.user && !state.user.must_change_password && !state.user.is_admin && !state.user.is_dummy && isStandaloneMode() && !state.user.home_screen_added) {
     try {
       await api('home-screen/mark-added', 'POST', {}, {
         'X-Home-Screen-Standalone': 'true'
@@ -2251,9 +2273,9 @@ async function init() {
     return;
   }
   render();
-  if (state.user && !state.user.is_admin) (_window$MomsTouchInst3 = window.MomsTouchInstall) === null || _window$MomsTouchInst3 === void 0 || _window$MomsTouchInst3.showForUser(state.user.id);
-  if (state.user && !state.user.is_admin) window.setTimeout(() => maybeShowDailyPromotionPopup(), 700);
-  if (state.user && !state.user.is_admin) window.setTimeout(() => maybeShowHomeScreenNotificationPrompt(), 700);
+  if (state.user && !state.user.must_change_password && !state.user.is_admin) (_window$MomsTouchInst3 = window.MomsTouchInstall) === null || _window$MomsTouchInst3 === void 0 || _window$MomsTouchInst3.showForUser(state.user.id);
+  if (state.user && !state.user.must_change_password && !state.user.is_admin) window.setTimeout(() => maybeShowDailyPromotionPopup(), 700);
+  if (state.user && !state.user.must_change_password && !state.user.is_admin) window.setTimeout(() => maybeShowHomeScreenNotificationPrompt(), 700);
   if (native) setInterval(refreshInvestmentEarnings, 60000);
 }
 let presenceHeartbeatTimer;

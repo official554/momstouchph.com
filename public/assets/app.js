@@ -31,7 +31,7 @@ const depositBankLabels=window.PORTAL_BANK_LABELS;
 const depositQrImages={landbank:'/LANDBANK.png',bpi:'/bpi.png',security_bank:'/Security%20Bank.png',palawan_pay:'/assets/Palawan-Pay-Qr.svg?v=20261127-palawan-pay'};
 const depositBankLogos={landbank:'/assets/landbank-logo.svg?v=20261125-bank-logos',bpi:'/assets/bpi-logo.svg?v=20261125-bank-logos',security_bank:'/assets/security-bank-logo.svg?v=20261125-bank-logos',palawan_pay:'/assets/Palawan%20Pay.svg?v=20261127-palawan-pay'};
 const nav=[['dashboard','grid','Overview'],['wallet','wallet','My wallet'],['investments','trend','Investments'],['events','events','Events & Promotions'],['franchising','store','Franchising'],['menu','burger','Our menu'],['account','user','My account']];
-const appRoutes=[...nav.map(n=>n[0]),'login','register','forgot-password','google-onboarding','admin'];
+const appRoutes=[...nav.map(n=>n[0]),'login','register','forgot-password','google-onboarding','change-password','admin'];
 let navSeq=0;
 const rememberedAccountKey='moms-touch-remembered-account-v1';
 const pwaProcessKey='moms-touch-pwa-process-active-v1';
@@ -179,7 +179,7 @@ function hidePortalLoader(page=route()){
 function go(p){if(p==='korea-raffle'){location.assign('/moms-touch-korea-raffle');return;}if(route()===p){render();}else navigateTo('/'+p);}
 function signed(){if(state.user)return true;go('login');toast('Sign in to manage your account.');return false;}
 async function refreshCsrfToken(){const response=await fetch('/portal/state',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});const data=await response.json().catch(()=>({}));if(!response.ok||typeof data.csrf!=='string'||!data.csrf)throw new Error(data.message||'Your session could not be refreshed. Please reload and try again.');window.PORTAL_CONFIG.csrf=data.csrf;}
-async function api(path,method='GET',body,extraHeaders={}){if(!native)throw new Error('Sign-in is temporarily unavailable. Please check back soon.');const multipart=body instanceof FormData;const request=()=>fetch('/portal/'+path,{method,credentials:'same-origin',headers:{'Accept':'application/json',...(multipart?{}:{'Content-Type':'application/json'}),'X-CSRF-TOKEN':window.PORTAL_CONFIG?.csrf||'',...extraHeaders},...(body?{body:multipart?body:JSON.stringify(body)}:{})});let r=await request();if(r.status===419&&method!=='GET'){await refreshCsrfToken();r=await request();}const data=await r.json().catch(()=>({message:'Unable to reach the portal. Please try again.'}));if(data.csrf)window.PORTAL_CONFIG.csrf=data.csrf;if(!r.ok){if(r.status===401&&state.user){state.user=null;clearAdminCache();closeModal();go('login');toast('Your session ended. Please sign in again.');}throw new Error(r.status===419?'Your session expired or could not be verified. Please refresh the page and try again.':Object.values(data.errors||{}).flat()[0]||data.message||'Please try again.');}return data;}
+async function api(path,method='GET',body,extraHeaders={}){if(!native)throw new Error('Sign-in is temporarily unavailable. Please check back soon.');const multipart=body instanceof FormData;const request=()=>fetch('/portal/'+path,{method,credentials:'same-origin',headers:{'Accept':'application/json',...(multipart?{}:{'Content-Type':'application/json'}),'X-CSRF-TOKEN':window.PORTAL_CONFIG?.csrf||'',...extraHeaders},...(body?{body:multipart?body:JSON.stringify(body)}:{})});let r=await request();if(r.status===419&&method!=='GET'){await refreshCsrfToken();r=await request();}const data=await r.json().catch(()=>({message:'Unable to reach the portal. Please try again.'}));if(data.csrf)window.PORTAL_CONFIG.csrf=data.csrf;if(r.status===423&&data.must_change_password&&state.user){state.user.must_change_password=true;closeModal();go('change-password');}if(!r.ok){if(r.status===401&&state.user){state.user=null;clearAdminCache();closeModal();go('login');toast('Your session ended. Please sign in again.');}throw new Error(r.status===419?'Your session expired or could not be verified. Please refresh the page and try again.':Object.values(data.errors||{}).flat()[0]||data.message||'Please try again.');}return data;}
 function brand(cls='brand'){return `<img class="${cls}" src="/assets/brand.webp" alt="Mom’s Touch" width="245" height="32">`;}
 function shell(body,page){
  const user=state.user,polishedPage=['wallet','investments','events','franchising','account'].includes(page);
@@ -327,6 +327,7 @@ function account(){
  const pushPanel=`<section class="profile-panel" id="phone-push-panel" style="margin-top:20px"><h3>Phone notifications</h3><p>Get alerts for interest credits, deposits, withdrawals, investments, and up to two Korea raffle reminders daily while the promotion is active (10:00 AM and 6:00 PM Philippine time). Alerts may appear on your lock screen; you can turn them off here or in your device settings.</p><p>On iPhone or iPad, allow badges for Mom’s Touch in Settings → Notifications to show a number on the Home Screen icon.</p><p id="phone-push-status" class="muted" role="status" aria-live="polite">Checking this device…</p><button id="phone-push-button" class="btn btn-outline" type="button" data-push-action="enable">Enable on this device</button></section>`;
  return markup.replace('<div class="rate-note" style="margin-top:20px">',pushPanel+'<div class="rate-note" style="margin-top:20px">');
 }
+function passwordChangePage(){return `<div class="auth-page auth-login"><section class="auth-story"><a href="https://momstouchph.com" target="_blank" rel="noopener noreferrer" aria-label="Mom’s Touch Philippines website">${brand()}</a><div class="story-copy"><div class="eyebrow">YOUR ACCOUNT, YOUR PASSWORD</div><h1>One quick security step.</h1><p>Choose a new password before continuing to your member space.</p></div><div class="auth-food"><img src="/assets/burger.webp" alt="Mom’s Touch chicken burger"></div><div class="story-foot">Made with care. Shared with you.</div></section><section class="auth-form-wrap"><div class="auth-content"><div class="eyebrow">PASSWORD UPDATE REQUIRED</div><h2>Set a new password</h2><p>Hello ${esc(state.user?.name||'')}. Enter the temporary password provided by the administrator, then choose your own password.</p><form id="password-change-form"><fieldset class="auth-fields"><div class="field"><label for="temporary-password">Temporary password</label><input id="temporary-password" name="current_password" type="password" required maxlength="128" autocomplete="current-password"></div><div class="field"><label for="new-password">New password</label><input id="new-password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></div><div class="field"><label for="new-password-confirmation">Confirm new password</label><input id="new-password-confirmation" name="password_confirmation" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></div><div class="form-message" role="alert"></div><button class="btn btn-dark" type="submit">Save new password ${I('check')}</button><button class="btn btn-outline" type="button" data-action="logout">${I('logout')}Sign out</button></fieldset></form></div></section></div>`;}
 function authPage(page){
  const googleSignup=page==='google-onboarding',register=page==='register'||googleSignup,forgot=page==='forgot';
  const rememberedAccount=page==='login'?getRememberedAccount():null;
@@ -464,12 +465,14 @@ function render(){
  const auth=['login','register','forgot','google-onboarding'];
  if(location.pathname==='/'){const params=new URLSearchParams(location.search),path=params.has('ref')||params.has('special_ref')?'/register':'/login';history.replaceState(null,'',path+location.search);p=route();}
  if(!state.user&&!auth.includes(p)){history.replaceState(null,'','/login');p='login';}
+ else if(state.user?.must_change_password&&p!=='change-password'){history.replaceState(null,'','/change-password');p='change-password';}
+ else if(state.user&&!state.user.must_change_password&&p==='change-password'){history.replaceState(null,'',isPortalAdmin()?'/admin':'/dashboard');p=isPortalAdmin()?'admin':'dashboard';}
  else if(isPortalAdmin()&&!auth.includes(p)&&p!=='admin'){history.replaceState(null,'','/admin');p='admin';}
  else if(!isPortalAdmin()&&p==='admin'){history.replaceState(null,'',state.user?'/dashboard':'/login');p=state.user?'dashboard':'login';}
  if(p==='google-onboarding'&&state.user){history.replaceState(null,'','/dashboard');p='dashboard';}
  if(p==='google-onboarding'&&!googleOnboardingProfile){history.replaceState(null,'','/login?google_error=expired');p='login';}
- document.title=`${({dashboard:'Overview',wallet:'My Wallet',investments:'Investments',events:'Events & Promotions',menu:'Our Menu',account:'My Account',franchising:'Franchising',login:'Sign In',register:'Join the Club',forgot:'Password Reset','google-onboarding':'Join the Club',admin:'Administration'})[p]} — Mom’s Touch`;
- $('#app').innerHTML=auth.includes(p)?authPage(p):p==='admin'?adminShell(adminPage()):shell(({dashboard,wallet,investments,events:eventsPage,menu:menuPage,account,franchising})[p](),p);
+ document.title=`${({dashboard:'Overview',wallet:'My Wallet',investments:'Investments',events:'Events & Promotions',menu:'Our Menu',account:'My Account',franchising:'Franchising',login:'Sign In',register:'Join the Club',forgot:'Password Reset','google-onboarding':'Join the Club','change-password':'Set a New Password',admin:'Administration'})[p]} — Mom’s Touch`;
+ $('#app').innerHTML=auth.includes(p)?authPage(p):p==='change-password'?passwordChangePage():p==='admin'?adminShell(adminPage()):shell(({dashboard,wallet,investments,events:eventsPage,menu:menuPage,account,franchising})[p](),p);
  mountBottomNavigation();
  autoFillOtpFromPush();
  if(pendingPushOtp)applyOtpToPinCards(pendingPushOtp);
@@ -744,12 +747,12 @@ if(action==='otp-verify'){
   const otpEmail=document.getElementById('auth-email')?.value;
   if(otpEmail)rememberAccount(otpEmail);
   markPwaProcessActive();
-  if(state.user)startPresenceHeartbeat();
+  if(state.user&&!state.user.must_change_password)startPresenceHeartbeat();
   otpChallengeId='';
   pendingPushOtp=null;
   clearPendingPushOtp();
   go(isPortalAdmin()?'admin':authDestination());
-  toast(isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');
+  toast(state.user?.must_change_password?'Set a new password to continue.':isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');
  }catch(error){errorIn(document.getElementById('auth-form'),error.message);}
  finally{el.disabled=false;}
  return;
@@ -869,7 +872,7 @@ if(action==='privacy'||action==='terms'){
 });
 document.addEventListener('input',e=>{if(e.target.classList?.contains('otp-digit')){e.target.value=e.target.value.replace(/\D/g,'').slice(-1);const digits=[...document.querySelectorAll('.otp-digit')];const index=digits.indexOf(e.target);if(e.target.value&&digits[index+1])digits[index+1].focus();}if(e.target.tagName==='INPUT'&&e.target.name==='amount'&&e.target.type==='text')formatMoneyInput(e.target);if(e.target.id==='portal-search')searchResults(e.target.value);if(e.target.id==='profile-referral-code'){e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g,'');const preview=e.target.value.trim().replace(/[\s-]+/g,'-');const link=$('#referral-link');if(link)link.value=preview?(state.user.referral_preview_type==='special'?specialReferralUrl(preview):referralUrl(preview)):'';}});
 document.addEventListener('keydown',e=>{if(e.target.classList?.contains('otp-digit')&&e.key==='Backspace'&&!e.target.value){const digits=[...document.querySelectorAll('.otp-digit')];const index=digits.indexOf(e.target);if(digits[index-1])digits[index-1].focus();}});
-document.addEventListener('submit',async e=>{const form=e.target;if(!['auth-form','money-form','profile-form','referral-code-form','franchise-form','withdrawal-account-form'].includes(form.id))return;e.preventDefault();if(isLoading)return;const data=Object.fromEntries(new FormData(form));if(typeof data.amount==='string')data.amount=data.amount.replace(/,/g,'');const submit=form.querySelector('[type=submit]');isLoading=true;setButtonLoading(submit,true);try{
+document.addEventListener('submit',async e=>{const form=e.target;if(!['auth-form','money-form','profile-form','referral-code-form','franchise-form','withdrawal-account-form','password-change-form'].includes(form.id))return;e.preventDefault();if(isLoading)return;const data=Object.fromEntries(new FormData(form));if(typeof data.amount==='string')data.amount=data.amount.replace(/,/g,'');const submit=form.querySelector('[type=submit]');isLoading=true;setButtonLoading(submit,true);try{
 if(form.id==='franchise-form'){await submitFranchiseApplication(form,data);}
 if(form.id==='withdrawal-account-form'){const response=await api('withdrawal-accounts','POST',data);state.withdrawal_accounts=response.withdrawal_accounts;render();toast('Withdrawal account saved.');}
 if(form.id==='money-form'){
@@ -900,6 +903,7 @@ if(form.id==='money-form'){
   if(!receiptShown)toast('Your investment was recorded, but its receipt could not be displayed. You can view it in My Investments.');
  }else toast('Your request was submitted for admin review.');
 }
+if(form.id==='password-change-form'){state=await api('password/change','POST',data);go('dashboard');toast('Your password has been updated.');}
 if(form.id==='profile-form'){const name=data.name.trim();if(!name)throw new Error('Please enter your name.');state=await api('profile','PATCH',{name,referral_code:state.user.referral_code});render();toast('Your personal details are up to date.');}
 if(form.id==='referral-code-form'){const referralCode=String(data.referral_code||'').trim().toUpperCase();if(!referralCode)throw new Error('Please enter your referral code.');state=await api('profile','PATCH',{name:state.user.name,referral_code:referralCode});render();toast('Your referral code is up to date.');}
 if(form.id==='auth-form'){
@@ -930,13 +934,13 @@ if(form.id==='auth-form'){
     markPwaProcessActive();
    }
    if(kind==='google-register')markPwaProcessActive();
-   if(state.user)startPresenceHeartbeat();
+   if(state.user&&!state.user.must_change_password)startPresenceHeartbeat();
    googleOnboardingProfile=null;
-   if(state.user&&!state.user.is_admin&&!isNewSignup)window.MomsTouchInstall?.showForUser(state.user.id);
+   if(state.user&&!state.user.must_change_password&&!state.user.is_admin&&!isNewSignup)window.MomsTouchInstall?.showForUser(state.user.id);
    go(isPortalAdmin()?'admin':authDestination());
-   toast(isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');
+   toast(state.user?.must_change_password?'Set a new password to continue.':isPortalAdmin()?'Welcome to administration.':'Welcome to your member space.');
    if(isNewSignup&&state.user&&!state.user.is_admin)window.setTimeout(openHomeScreenBonusWelcome,500);
-   else if(state.user&&!state.user.is_admin){
+   else if(state.user&&!state.user.must_change_password&&!state.user.is_admin){
     window.setTimeout(()=>maybeShowDailyPromotionPopup(),700);
     window.setTimeout(()=>maybeShowHomeScreenNotificationPrompt(),700);
    }
@@ -979,19 +983,19 @@ async function init(){
      markPwaProcessActive();
     }
    }
-   if(state.user)startPresenceHeartbeat();
+   if(state.user&&!state.user.must_change_password)startPresenceHeartbeat();
   }catch{state=seed();serverError=true;}
  }
- if(native&&state.user&&!state.user.is_admin&&!state.user.is_dummy&&isStandaloneMode()&&!state.user.home_screen_added){
+ if(native&&state.user&&!state.user.must_change_password&&!state.user.is_admin&&!state.user.is_dummy&&isStandaloneMode()&&!state.user.home_screen_added){
   try{await api('home-screen/mark-added','POST',{}, {'X-Home-Screen-Standalone':'true'});}catch(error){console.warn('Home Screen status could not be recorded.',error);}
  }
  await loadGoogleOnboarding(initialNavigationToken);
  splashPortalReady=true;
  if(initialNavigationToken!==navSeq){handleRouteChange();return;}
  render();
- if(state.user&&!state.user.is_admin)window.MomsTouchInstall?.showForUser(state.user.id);
- if(state.user&&!state.user.is_admin)window.setTimeout(()=>maybeShowDailyPromotionPopup(),700);
- if(state.user&&!state.user.is_admin)window.setTimeout(()=>maybeShowHomeScreenNotificationPrompt(),700);
+ if(state.user&&!state.user.must_change_password&&!state.user.is_admin)window.MomsTouchInstall?.showForUser(state.user.id);
+ if(state.user&&!state.user.must_change_password&&!state.user.is_admin)window.setTimeout(()=>maybeShowDailyPromotionPopup(),700);
+ if(state.user&&!state.user.must_change_password&&!state.user.is_admin)window.setTimeout(()=>maybeShowHomeScreenNotificationPrompt(),700);
  if(native)setInterval(refreshInvestmentEarnings,60000);
 }
 let presenceHeartbeatTimer;

@@ -163,6 +163,50 @@ class AdminWorkflowTest extends TestCase
    ->assertOk()->assertJsonPath('user.is_admin',true)->assertJsonMissingPath('admin_mfa_required')->assertJsonMissingPath('user.password');
   $this->getJson('/portal/admin/overview')->assertOk();
  }
+ public function test_admin_creates_temporary_password_and_member_must_replace_it(): void {
+  $member=$this->member();$admin=$this->member(true);$this->actingAs($admin);
+  $response=$this->postJson('/portal/admin/users/'.$member->id.'/temporary-password')->assertOk()
+   ->assertJsonPath('message','Temporary password created. The member must change it after signing in.');
+  $temporaryPassword=$response->json('temporary_password');
+  $this->assertIsString($temporaryPassword);$this->assertSame(24,strlen($temporaryPassword));
+  $this->assertTrue(Hash::check($temporaryPassword,$member->fresh()->password));
+  $this->assertDatabaseHas('users',['id'=>$member->id,'must_change_password'=>true]);
+  $this->assertDatabaseHas('admin_actions',['actor_id'=>$admin->id,'user_id'=>$member->id,'action'=>'temporary_password_created']);
+  $this->assertDatabaseHas('admin_actions',['user_id'=>$member->id,'metadata'=>'{"must_change_password":true}']);
+  $this->postJson('/portal/admin/users/'.$admin->id.'/temporary-password')->assertUnprocessable();
+  $this->postJson('/portal/logout')->assertOk();
+
+  $this->postJson('/portal/login',['email'=>$member->email,'password'=>$temporaryPassword])
+   ->assertOk()->assertJsonPath('user.must_change_password',true)->assertJsonMissingPath('wallet');
+  $this->patchJson('/portal/profile',['name'=>'Updated member'])->assertStatus(423)->assertJsonPath('must_change_password',true);
+  $this->postJson('/portal/password/change',[
+   'current_password'=>$temporaryPassword,
+   'password'=>$temporaryPassword,
+   'password_confirmation'=>$temporaryPassword,
+  ])->assertUnprocessable()->assertJsonValidationErrors('password');
+  $this->postJson('/portal/password/change',[
+   'current_password'=>'incorrect-temporary-password',
+   'password'=>'Member-new-pass123!',
+   'password_confirmation'=>'Member-new-pass123!',
+  ])->assertUnprocessable()->assertJsonValidationErrors('current_password');
+  $this->postJson('/portal/password/change',[
+   'current_password'=>$temporaryPassword,
+   'password'=>'Member-new-pass123!',
+   'password_confirmation'=>'Member-new-pass123!',
+  ])->assertOk()->assertJsonPath('user.must_change_password',false);
+  $this->assertTrue(Hash::check('Member-new-pass123!',$member->fresh()->password));
+  $this->assertDatabaseHas('users',['id'=>$member->id,'must_change_password'=>false]);
+  $this->postJson('/portal/logout')->assertOk();
+  $this->postJson('/portal/login',['email'=>$member->email,'password'=>$temporaryPassword])->assertUnprocessable();
+  $this->postJson('/portal/login',['email'=>$member->email,'password'=>'Member-new-pass123!'])
+   ->assertOk()->assertJsonPath('user.must_change_password',false);
+ }
+ public function test_only_administrators_can_create_temporary_passwords(): void {
+  $member=$this->member();$url='/portal/admin/users/'.$member->id.'/temporary-password';
+  $this->postJson($url)->assertUnauthorized();
+  $this->actingAs($member)->postJson($url)->assertForbidden();
+  $this->assertDatabaseCount('admin_actions',0);
+ }
  public function test_members_see_only_their_own_wallet_requests_and_cannot_choose_another_owner(): void {
   $first=$this->member();$second=$this->member();$this->walletRequest($first,'deposit','5000');$this->actingAs($second);
   $this->getJson('/portal/state')->assertOk()->assertJsonCount(0,'wallet_requests');

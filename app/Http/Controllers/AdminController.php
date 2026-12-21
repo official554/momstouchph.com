@@ -4,7 +4,7 @@ use App\Models\{AdminAction, InvestmentAllocation, MemberCertificate, MemberSign
 use App\Services\{HomeScreenBonusService, InterestAccrualService, InvestmentPlanSlotService, PortalMoney, WalletAdministrationService, WalletRequestService, WebPushNotificationService};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\{DB, Hash};
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -152,6 +152,39 @@ class AdminController extends Controller
             'message' => 'Member classification updated.',
             'classification' => $isDummy ? 'dummy' : 'real',
             'is_dummy' => $isDummy,
+        ]);
+    }
+    public function createTemporaryPassword(Request $request, User $user): JsonResponse
+    {
+        abort_unless(! $user->is_admin, 422, 'Administrator passwords cannot be reset from member management.');
+        $temporaryPassword = Str::random(24);
+
+        DB::transaction(function () use ($request, $user, $temporaryPassword): void {
+            $member = User::query()->lockForUpdate()->findOrFail($user->id);
+            abort_unless(! $member->is_admin, 422, 'Administrator passwords cannot be reset from member management.');
+
+            $member->forceFill([
+                'password' => Hash::make($temporaryPassword),
+                'must_change_password' => true,
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            AdminAction::create([
+                'reference' => (string) Str::uuid(),
+                'actor_id' => $request->user()->id,
+                'user_id' => $member->id,
+                'request_id' => (string) Str::uuid(),
+                'request_fingerprint' => hash('sha256', 'temporary-password-created|'.$member->id.'|'.Str::uuid()),
+                'action' => 'temporary_password_created',
+                'amount_cents' => 0,
+                'note' => 'Created a temporary password; member must change it at next sign-in.',
+                'metadata' => ['must_change_password' => true],
+            ]);
+        });
+
+        return response()->json([
+            'message' => 'Temporary password created. The member must change it after signing in.',
+            'temporary_password' => $temporaryPassword,
         ]);
     }
     public function assignReferralPreview(Request $request, User $user): JsonResponse

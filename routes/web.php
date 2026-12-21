@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\{AdminBackupController, AdminController, AuthController, FranchiseApplicationController, GoogleAuthController, KoreaRaffleController, PortalController, PromotionController, PushSubscriptionController, WithdrawalAccountController};
+use App\Http\Middleware\EnsurePasswordChange;
 use App\Http\Middleware\EnsureAdministrator;
 use Illuminate\Support\Facades\Route;
 use League\CommonMark\GithubFlavoredMarkdownConverter;
@@ -83,12 +84,13 @@ Route::prefix('portal')->group(function () {
     Route::post('/otp/verify', [AuthController::class, 'verifyOtp'])->middleware(['guest', 'throttle:10,1']);
     Route::post('/register', [AuthController::class, 'register'])->middleware(['guest', 'throttle:5,1']);
     Route::post('/forgot-password', [AuthController::class, 'forgot'])->middleware(['guest', 'throttle:5,1']);
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', EnsurePasswordChange::class])->group(function () {
         Route::post('/presence', [PortalController::class, 'presence'])->middleware('throttle:120,1');
         Route::post('/home-screen/mark-added', [PortalController::class, 'markHomeScreenAdded'])->middleware('throttle:20,1');
         Route::post('/promotions/home-screen-bonus/claim', [PromotionController::class, 'claimHomeScreenBonus'])->middleware('throttle:3,1');
         Route::post('/promotions/korea-raffle/claim', [KoreaRaffleController::class, 'claim'])->middleware('throttle:5,1');
-        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::post('/password/change', [AuthController::class, 'changePassword'])->middleware('throttle:10,1')->name('portal.password.change');
+        Route::post('/logout', [AuthController::class, 'logout'])->name('portal.logout');
         Route::patch('/profile', [PortalController::class, 'profile'])->middleware('throttle:20,1');
         Route::post('/notifications/read-all', [PortalController::class, 'markNotificationsRead'])->middleware('throttle:10,1');
         Route::get('/activity/{kind}', [PortalController::class, 'activity'])->middleware('throttle:60,1');
@@ -107,6 +109,7 @@ Route::prefix('portal')->group(function () {
             Route::get('/users', [AdminController::class, 'users']);
             Route::get('/users/{user}', [AdminController::class, 'user']);
             Route::post('/users/{user}/classification', [AdminController::class, 'classifyUser']);
+            Route::post('/users/{user}/temporary-password', [AdminController::class, 'createTemporaryPassword']);
             Route::post('/users/{user}/referral-preview', [AdminController::class, 'assignReferralPreview']);
             Route::post('/users/{user}/label', [AdminController::class, 'updateMemberLabel']);
             Route::post('/users/{user}/home-screen-bonus', [AdminController::class, 'grantHomeScreenBonus']);

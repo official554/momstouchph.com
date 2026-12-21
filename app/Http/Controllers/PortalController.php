@@ -14,6 +14,20 @@ class PortalController extends Controller
         if (!$user) {
             return response()->json(['csrf' => csrf_token(), 'user' => null, 'wallet' => ['balance' => 0, 'held' => 0, 'invested' => 0, 'earnings' => 0, 'referral_earnings' => 0, 'daily_earnings' => 0, 'unread_notifications' => 0], 'plan_slots' => app(InvestmentPlanSlotService::class)->remaining(), 'investments' => [], 'transactions' => [], 'wallet_requests' => [], 'withdrawal_accounts' => [], 'franchise_applications' => [], 'certificates' => []]);
         }
+        if ($user->must_change_password) {
+            return response()->json([
+                'csrf' => csrf_token(),
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'is_admin' => $user->is_admin,
+                    'is_dummy' => $user->is_dummy,
+                    'must_change_password' => true,
+                ],
+            ]);
+        }
+
         return response()->json($this->payloadForUser($user));
     }
     public function presence(Request $request): JsonResponse
@@ -71,6 +85,7 @@ class PortalController extends Controller
                 'date_of_birth' => $user->date_of_birth?->format('Y-m-d'), 'address' => $user->address,
                 'gender' => $user->gender, 'marital_status' => $user->marital_status,
                 'is_admin' => $user->is_admin, 'is_dummy' => $user->is_dummy,
+                'must_change_password' => $user->must_change_password,
                 'contract_agreement_url' => $user->contract_agreement_url,
                 'referral_preview_type' => $user->referral_preview_type,
                 'created_at' => $user->created_at->toIso8601String(),

@@ -287,6 +287,7 @@ function adminMember(d) {
   const deposits = requests.filter(request => request.type === 'deposit'),
     withdrawals = requests.filter(request => request.type === 'withdraw');
   const actions = !u.is_admin ? `<button class="btn btn-outline" data-action="admin-grant-home-screen-bonus" data-id="${esc(u.id)}" ${u.home_screen_bonus_claimed || u.is_dummy || !adminFinancialEnabled() ? 'disabled' : ''}>${I('gift')}${u.home_screen_bonus_claimed ? '₱200 bonus granted' : 'Grant ₱200 bonus'}</button><button class="btn btn-outline" data-action="admin-send-funds" data-id="${esc(u.id)}" ${!adminFinancialEnabled() ? 'disabled' : ''}>${I('plus')}Send funds</button><button class="btn btn-primary" data-action="admin-send-plan" data-id="${esc(u.id)}" ${!adminFinancialEnabled() ? 'disabled' : ''}>${I('gift')}Assign a plan</button><button class="btn btn-outline" type="button" data-action="admin-copy-referral" data-referral-code="${esc(u.referral_code || '')}" data-preview-type="${esc(u.referral_preview_type || 'standard')}" ${!u.referral_code ? 'disabled' : ''}>Copy assigned referral link</button>` : '';
+  const passwordAction = !u.is_admin ? `<button class="btn btn-outline" type="button" data-action="admin-create-temporary-password" data-id="${esc(u.id)}">Create temporary password</button>` : '';
   const memberDocuments = !u.is_admin ? `<div class="admin-member-documents"><button class="btn btn-outline" type="button" data-action="admin-send-certificate" data-id="${esc(u.id)}">${I('download')}Upload Certificate</button><button class="btn btn-outline" type="button" data-action="admin-upload-agreement" data-id="${esc(u.id)}">${I('download')}Upload Agreement</button></div>` : '';
   const memberName = u.is_admin ? esc(u.name) : `<span class="admin-classify-name" data-member-classify="${esc(u.id)}" title="Double-click to manage member">${esc(u.name)}</span>`;
   const profileFields = fields => fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('');
@@ -332,7 +333,7 @@ function adminMember(d) {
     ...(r.search ? {
       search: r.search
     } : {})
-  })}">${I('back')}Back to members</a><div class="admin-member-label">${u.admin_label ? `<span>${esc(u.admin_label)}</span>` : ''}</div>${actions ? `<div class="admin-member-actions">${actions}</div>` : ''}</div><div class="admin-member-overview"><section class="admin-member-summary panel"><div class="admin-member-summary-heading"><h1>${memberName}</h1>${memberStatusLabels}</div><div class="admin-member-summary-primary"><dl class="admin-member-profile">${profileFields(primaryDetails)}</dl></div><dl class="admin-member-profile admin-member-profile-secondary">${profileFields(secondaryDetails)}</dl><dl class="admin-member-address"><dt>Registered address</dt><dd>${esc(u.address || 'Not provided')}</dd></dl></section><div class="admin-member-operations ${memberDocuments ? 'has-documents' : ''}"><section class="admin-member-balances" aria-label="Member account balances">${balances.map(([title, amount, icon]) => `<div class="panel"><div class="admin-member-balance-label">${I(icon)}<span>${title}</span></div><strong>${cash(amount)}</strong></div>`).join('')}</section>${memberDocuments}</div></div>${sectionNavigation}${sectionPanels}</div>`;
+  })}">${I('back')}Back to members</a><div class="admin-member-label">${u.admin_label ? `<span>${esc(u.admin_label)}</span>` : ''}</div>${actions ? `<div class="admin-member-actions">${actions}</div>` : ''}${passwordAction ? `<div class="admin-member-actions">${passwordAction}</div>` : ''}</div><div class="admin-member-overview"><section class="admin-member-summary panel"><div class="admin-member-summary-heading"><h1>${memberName}</h1>${memberStatusLabels}</div><div class="admin-member-summary-primary"><dl class="admin-member-profile">${profileFields(primaryDetails)}</dl></div><dl class="admin-member-profile admin-member-profile-secondary">${profileFields(secondaryDetails)}</dl><dl class="admin-member-address"><dt>Registered address</dt><dd>${esc(u.address || 'Not provided')}</dd></dl></section><div class="admin-member-operations ${memberDocuments ? 'has-documents' : ''}"><section class="admin-member-balances" aria-label="Member account balances">${balances.map(([title, amount, icon]) => `<div class="panel"><div class="admin-member-balance-label">${I(icon)}<span>${title}</span></div><strong>${cash(amount)}</strong></div>`).join('')}</section>${memberDocuments}</div></div>${sectionNavigation}${sectionPanels}</div>`;
 }
 function cachedAdminClassification(id) {
   for (const result of adminPageCache.values()) {
@@ -388,6 +389,7 @@ const adminActionNames = {
   member_classified: 'Member classification updated',
   referral_preview_assigned: 'Referral preview assigned',
   member_label_updated: 'Member label updated',
+  temporary_password_created: 'Temporary password created',
   home_screen_bonus_granted: 'Home Screen bonus granted',
   home_screen_bonus_marked_claimed: 'Home Screen bonus marked claimed',
   member_agreement_link_updated: 'Agreement link updated',
@@ -596,6 +598,32 @@ document.addEventListener('click', async e => {
       }
     }
     if (action === 'admin-upload-agreement') openAdminAgreement(control.dataset.id);
+    if (action === 'admin-create-temporary-password') {
+      const account = cachedAdminMember(control.dataset.id),
+        user = account.user;
+      openModal(`<div class="eyebrow admin-modal-eyebrow">ACCOUNT ACCESS</div><h2 id="dialog-title">Create a temporary password?</h2><p>This replaces ${esc(user.name)}’s current password. They must use the temporary password to sign in and set a new one before accessing the portal.</p><dl class="admin-confirm-details"><div><dt>Member</dt><dd>${esc(user.name)}<small>${esc(user.email)}</small></dd></div></dl><p class="admin-form-notice">The password will be shown once. Copy it and share it with the member securely.</p><button class="btn btn-primary" type="button" data-action="admin-confirm-temporary-password" data-id="${esc(user.id)}">Create temporary password</button>`);
+    }
+    if (action === 'admin-confirm-temporary-password') {
+      control.disabled = true;
+      try {
+        const result = await api('admin/users/' + encodeURIComponent(control.dataset.id) + '/temporary-password', 'POST');
+        if (typeof result.temporary_password !== 'string' || !result.temporary_password) throw new Error('The temporary password was not returned. Check the member account before retrying.');
+        clearAdminCache();
+        closeModal();
+        render();
+        openModal(`<div class="admin-receipt-icon">${I('check')}</div><h2 id="dialog-title">Temporary password created</h2><p>${esc(result.message)}</p><div class="field"><label for="admin-temporary-password">Temporary password</label><input id="admin-temporary-password" type="text" value="${esc(result.temporary_password)}" readonly autocomplete="off" spellcheck="false"></div><p class="admin-form-notice">This password is shown only once. Share it securely; the member must enter it to set a new password.</p><button class="btn btn-primary" type="button" data-action="admin-copy-temporary-password">Copy temporary password</button><button class="btn btn-outline" type="button" data-action="close">Done</button>`);
+      } finally {
+        control.disabled = false;
+      }
+    }
+    if (action === 'admin-copy-temporary-password') {
+      var _navigator$clipboard;
+      const input = document.getElementById('admin-temporary-password');
+      if (!input) throw new Error('The temporary password is no longer available.');
+      if (!((_navigator$clipboard = navigator.clipboard) !== null && _navigator$clipboard !== void 0 && _navigator$clipboard.writeText)) throw new Error('Clipboard access is unavailable. Select and copy the password manually.');
+      await navigator.clipboard.writeText(input.value);
+      toast('Temporary password copied.');
+    }
     if (action === 'admin-stop-plan') openAdminStopPlan(control.dataset.userId, control.dataset.allocationId);
     if (action === 'admin-upgrade-plan') openAdminUpgradePlan(control.dataset.userId, control.dataset.allocationId);
     if (action === 'admin-send-certificate') openAdminCertificate(control.dataset.id);
@@ -623,10 +651,10 @@ document.addEventListener('click', async e => {
       });
     }
     if (action === 'admin-copy-referral') {
-      var _navigator$clipboard;
+      var _navigator$clipboard2;
       const code = control.dataset.referralCode;
       if (!code) throw new Error('This member does not have a referral link.');
-      if (!((_navigator$clipboard = navigator.clipboard) !== null && _navigator$clipboard !== void 0 && _navigator$clipboard.writeText)) throw new Error('Clipboard access is unavailable in this browser.');
+      if (!((_navigator$clipboard2 = navigator.clipboard) !== null && _navigator$clipboard2 !== void 0 && _navigator$clipboard2.writeText)) throw new Error('Clipboard access is unavailable in this browser.');
       const link = control.dataset.previewType === 'special' ? specialReferralUrl(code) : referralUrl(code);
       await navigator.clipboard.writeText(link);
       toast('Member referral link copied.');
