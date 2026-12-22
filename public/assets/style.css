@@ -1439,3 +1439,148 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
  .member-dashboard .wallet-bottom button,.member-dashboard .banner-copy .btn-dark,.member-feature-page .wallet-bottom button,.member-feature-page .event-card{transition:none!important}
  .member-dashboard .wallet-bottom button:hover:not(:disabled),.member-dashboard .wallet-bottom button:active:not(:disabled),.member-dashboard .banner-copy .btn-dark:hover:not(:disabled),.member-dashboard .banner-copy .btn-dark:active:not(:disabled),.member-feature-page .wallet-bottom button:hover:not(:disabled),.member-feature-page .wallet-bottom button:active:not(:disabled),.member-feature-page .event-card:hover:not(:disabled),.member-feature-page .event-card:active:not(:disabled){transform:none}
 }
+.investment-page{
+ --investment-ink:#242421;
+ --investment-gold:#ffbe45;
+ margin:0 -22px;
+ padding:0 20px calc(118px + env(safe-area-inset-bottom));
+ background:#f8f7f3;
+ color:var(--investment-ink);
+ font-family:Manrope,var(--font),sans-serif;
+}
+.investment-page-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 20px}
+.investment-page-heading h1{margin:0;color:var(--investment-ink);font-size:28px;font-weight:800;letter-spacing:-.045em;line-height:1.2}
+.investment-page-heading p{margin:7px 0 0;color:#716f69;font-size:14px;line-height:1.5}
+.investment-page-heading>.btn{flex:none;min-height:44px;padding:10px 15px;border:0;border-radius:14px;background:#ffbe45;color:#242421;font-size:14px;font-weight:750;box-shadow:0 3px 8px rgba(173,117,15,.16);transition:transform .22s ease,background-color .22s ease,box-shadow .22s ease}
+.investment-page-heading>.btn svg{width:17px;height:17px}
+.investment-page-heading>.btn:hover:not(:disabled){background:#ffc958;box-shadow:0 5px 13px rgba(173,117,15,.2);transform:translateY(-1px)}
+.investment-info{margin:0 0 20px;border:1px solid #efd28f;border-radius:16px;background:#fff8e9;box-shadow:0 2px 6px rgba(71,57,31,.035);overflow:hidden}
+.investment-info summary{display:flex;align-items:center;gap:12px;min-height:62px;padding:12px 16px;cursor:pointer;list-style:none}
+.investment-info summary::-webkit-details-marker{display:none}
+.investment-info-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border:1px solid #dcae4e;border-radius:50%;color:#9e741e}
+.investment-info-icon svg{width:16px;height:16px}
+.investment-info summary strong{flex:1;color:#3b3528;font-size:14px;font-weight:750}
+.investment-info-chevron{width:9px;height:9px;border-right:1.5px solid #8e7136;border-bottom:1.5px solid #8e7136;transform:rotate(45deg) translateY(-2px);transition:transform .22s ease}
+.investment-info[open] .investment-info-chevron{transform:rotate(225deg) translate(-2px,-1px)}
+.investment-info-copy{padding:0 18px 15px 58px;color:#645d4f;font-size:13px;line-height:1.65}
+.investment-info-copy p{margin:0 0 8px}
+.investment-info-copy p:last-child{margin-bottom:0}
+.investment-page .earning-plans{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 22px}
+.investment-page .earning-plan{
+ --plan-accent:#c99b3b;
+ position:relative;
+ display:flex;
+ flex-direction:column;
+ min-width:0;
+ overflow:hidden;
+ padding:20px;
+ border:1px solid #e8e4da;
+ border-radius:22px;
+ background:#fffefa;
+ box-shadow:0 2px 7px rgba(36,36,33,.045),0 10px 24px rgba(36,36,33,.065);
+ isolation:isolate;
+ transition:transform .22s ease,box-shadow .22s ease;
+}
+.investment-page .earning-plan:hover{transform:translateY(-2px);box-shadow:0 5px 12px rgba(36,36,33,.06),0 14px 28px rgba(36,36,33,.09)}
+.investment-page .earning-plan:before,.investment-page .earning-plan:after{display:none}
+.investment-page .earning-plan-select{--plan-accent:#b9954e;border-color:#e9e2d2;background:#fffefa}
+.investment-page .earning-plan-prime{--plan-accent:#d59b27;border-color:#f0dfb8;background:#fffbf1}
+.investment-page .earning-plan-signature{--plan-accent:#e3b958;border-color:#45443d;background:#242421;color:#fff}
+.investment-page .earning-plan-top{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}
+.investment-page .earning-plan-top .investment-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid #e8dfcb;border-radius:14px;background:#f8f3e7;color:#78591d}
+.investment-page .earning-plan-prime .earning-plan-top .investment-icon{border-color:#f0dfb8;background:#fff2d6;color:#9a6b13}
+.investment-page .earning-plan-top .investment-icon svg{width:21px;height:21px}
+.investment-page .earning-plan-signature .earning-plan-top .investment-icon{border-color:rgba(227,185,88,.32);background:rgba(227,185,88,.1);color:#e3b958}
+.investment-page .earning-term{padding:7px 10px;border:1px solid #e6dfd0;border-radius:999px;background:#fff;font-size:12px;font-weight:700;letter-spacing:0;color:#665d4c;white-space:nowrap}
+.investment-page .earning-plan-signature .earning-term{border-color:#e3b95855;background:#e3b95812;color:#f0d18a}
+.investment-plan-heading h2{margin:0;color:var(--investment-ink);font-size:24px;font-weight:800;letter-spacing:-.04em;line-height:1.25}
+.investment-page .earning-plan-signature .investment-plan-heading h2{color:#fff}
+.investment-page .earning-plan-description{min-height:0;margin:5px 0 7px;color:#716e66;font-size:13px;line-height:1.45}
+.investment-page .earning-plan-signature .earning-plan-description{color:#c6c2b9}
+.investment-page .earning-slots{display:flex;align-items:baseline;gap:5px;color:#77736a;font-size:12px;line-height:1.3}
+.investment-page .earning-slots strong{color:#6e5c3e;font-family:Manrope,var(--font),sans-serif;font-size:12px;font-weight:800}
+.investment-page .earning-plan-signature .earning-slots,.investment-page .earning-plan-signature .earning-slots strong{color:#d7c89e}
+.investment-page .earning-middle{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,40%);align-items:center;gap:8px;min-height:125px;margin:7px 0 12px}
+.investment-page .earning-rate{position:relative;z-index:1;margin:0;color:#342b1d;font-family:Manrope,var(--font),sans-serif;font-size:clamp(40px,4vw,48px);font-weight:800;letter-spacing:-.065em;line-height:1}
+.investment-page .earning-plan-prime .earning-rate{color:#6d4a0b}
+.investment-page .earning-plan-signature .earning-rate{color:#f0cf82}
+.investment-page .earning-rate>span{display:block;margin:8px 0 0;color:#77736a;font-family:Manrope,var(--font),sans-serif;font-size:13px;font-weight:600;letter-spacing:0;line-height:1.3}
+.investment-page .earning-plan-signature .earning-rate>span{color:#d0cbc0}
+.investment-page .earning-art{position:relative;top:auto;right:auto;z-index:0;display:grid;place-items:center;width:100%;max-width:140px;aspect-ratio:1;margin:0;overflow:hidden;border-radius:50%;background:radial-gradient(circle,rgba(255,190,69,.23) 0%,rgba(255,190,69,.09) 48%,transparent 73%);pointer-events:none}
+.investment-page .earning-art:before,.investment-page .earning-art:after,.investment-page .earning-art-spark{display:none}
+.investment-page .earning-art img{width:100%;height:100%;object-fit:contain;opacity:1;transform:none;filter:drop-shadow(0 10px 7px rgba(54,39,14,.2))}
+.investment-page .earning-start{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;margin:0 0 12px;padding:12px 14px;border:1px solid rgba(164,136,77,.12);border-radius:12px;background:rgba(193,162,94,.08);color:#716d64;font-size:13px}
+.investment-page .earning-plan-prime .earning-start{background:rgba(213,155,39,.09)}
+.investment-page .earning-plan-signature .earning-start{border-color:rgba(227,185,88,.14);background:rgba(255,255,255,.04);color:#cbc7bd}
+.investment-page .earning-start strong{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px;max-width:100%;margin:0;color:#3c3528;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.35}
+.investment-page .earning-start strong>span{white-space:nowrap}
+.investment-page .investment-range-separator{color:#8f8369;font-size:13px;font-weight:600}
+.investment-page .earning-plan-signature .earning-start strong{color:#f4dda9}
+.investment-page .earning-breakdown{display:grid;gap:0;margin:0 0 12px;padding:0;border:0}
+.investment-page .earning-breakdown>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ece8df;color:#615e57;font-size:13px;line-height:1.4}
+.investment-page .earning-breakdown>div:last-child{border-bottom:0}
+.investment-page .earning-breakdown strong{color:#302e29;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.investment-page .earning-plan-signature .earning-breakdown>div{border-color:#ffffff20;color:#d0cbc0}
+.investment-page .earning-plan-signature .earning-breakdown strong{color:#f0d18a}
+.investment-page .earning-plan>.btn{display:flex;justify-content:center;align-items:center;gap:9px;width:100%;min-height:52px;margin-top:auto;padding:12px 14px;border:0;border-radius:14px;background:#ffbe45;color:#242421;font-size:14px;font-weight:800;line-height:1.3;box-shadow:0 3px 8px rgba(173,117,15,.15);transition:transform .22s ease,background-color .22s ease,box-shadow .22s ease}
+.investment-page .earning-plan>.btn svg{flex:none;width:17px;height:17px}
+.investment-page .earning-plan>.btn:hover:not(:disabled){transform:translateY(-1px);background:#ffc958;box-shadow:0 5px 12px rgba(173,117,15,.2)}
+.investment-page .earning-plan>.btn:disabled{background:#e8e4da;color:#77736a;box-shadow:none}
+.investment-page .earning-card-note{margin:9px 0 0;color:#77736a;font-size:11px;line-height:1.45;text-align:center}
+.investment-page .earning-plan-signature .earning-card-note{color:#bab5a9}
+.investment-page .earning-summary{grid-template-columns:1fr 1fr 1.3fr;gap:20px;padding:22px 24px;border-radius:18px;background:#fff;border-color:#ebe7de;box-shadow:0 2px 7px rgba(36,36,33,.04),0 10px 22px rgba(36,36,33,.05)}
+.investment-page .earning-summary>div>span,.investment-page .earning-summary>p{color:#69665f;font-size:13px;line-height:1.5}
+.investment-page .earning-summary strong{color:#3e382c;font-family:Manrope,var(--font),sans-serif;font-size:20px;font-variant-numeric:tabular-nums}
+.investment-page .investment-ledger{border-radius:18px}
+.bottom-nav{border-color:#eeeae2;background:#fff;box-shadow:0 3px 8px rgba(36,36,33,.06),0 12px 28px rgba(36,36,33,.12);backdrop-filter:none;-webkit-backdrop-filter:none}
+.bottom-nav:before{display:none}
+.bottom-nav a[href="/investments"].active{background:#fff3d8;color:#ad7613}
+@media(max-width:900px){
+ .investment-page .earning-plans{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .investment-page .earning-summary{grid-template-columns:1fr 1fr}
+ .investment-page .earning-summary>p{grid-column:1/-1}
+}
+@media(max-width:600px){
+ .investment-page{margin:0 -18px;padding:0 20px calc(124px + env(safe-area-inset-bottom))}
+ .investment-page-heading{align-items:flex-start;gap:12px;margin-bottom:16px}
+ .investment-page-heading h1{font-size:28px}
+ .investment-page-heading p{font-size:13px}
+ .investment-page-heading>.btn{min-height:42px;padding:9px 11px;font-size:12px}
+ .investment-info{margin-bottom:16px;border-radius:15px}
+ .investment-info summary{min-height:62px;padding:11px 13px;gap:10px}
+ .investment-info summary strong{font-size:13px}
+ .investment-info-copy{padding:0 14px 14px 53px;font-size:13px}
+ .investment-page .earning-plans{grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:18px}
+ .investment-page .earning-plan{padding:17px;border-radius:20px}
+ .investment-page .earning-plan-top{margin-bottom:10px}
+ .investment-page .earning-plan-top .investment-icon{width:38px;height:38px;border-radius:12px}
+ .investment-plan-heading h2{font-size:23px}
+ .investment-page .earning-plan-description{margin:4px 0 5px;font-size:13px}
+ .investment-page .earning-middle{grid-template-columns:minmax(0,1fr) minmax(96px,38%);min-height:108px;margin:7px 0 10px}
+ .investment-page .earning-rate{font-size:46px}
+ .investment-page .earning-rate>span{margin-top:7px;font-size:13px}
+ .investment-page .earning-art{max-width:124px}
+ .investment-page .earning-start{margin-bottom:9px;padding:10px 12px}
+ .investment-page .earning-start strong{font-size:18px}
+ .investment-page .earning-breakdown>div{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0;font-size:13px}
+ .investment-page .earning-breakdown strong{font-size:13px}
+ .investment-page .earning-plan>.btn{min-height:52px}
+ .investment-page .earning-card-note{font-size:11px}
+ .investment-page .earning-summary{padding:18px 16px;gap:14px}
+ .investment-page .earning-summary strong{font-size:19px}
+ .investment-page .earning-summary>div>span,.investment-page .earning-summary>p{font-size:13px}
+ .bottom-nav a[href="/investments"].active{background:#fff3d8;color:#ad7613}
+}
+@media(max-width:380px){
+ .investment-page-heading{flex-wrap:wrap}
+ .investment-page-heading>.btn{width:100%}
+ .investment-page .earning-plan{padding:15px}
+ .investment-page .earning-middle{grid-template-columns:minmax(0,1fr) 36%;min-height:100px}
+ .investment-page .earning-rate{font-size:42px}
+ .investment-page .earning-art{max-width:108px}
+ .investment-page .earning-breakdown>div{grid-template-columns:minmax(0,1fr) auto}
+}
+@media(prefers-reduced-motion:reduce){
+ .investment-page .earning-plan,.investment-page-heading>.btn,.investment-page .earning-plan>.btn,.investment-info-chevron{transition:none}
+ .investment-page .earning-plan:hover,.investment-page .earning-plan>.btn:hover:not(:disabled){transform:none}
+}
