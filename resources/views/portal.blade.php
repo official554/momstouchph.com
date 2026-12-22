@@ -11,7 +11,7 @@
     $isReferralShare = $referralCode !== '' || $isSpecialReferralShare;
     $shareCode = $isSpecialReferralShare ? $specialReferralCode : $referralCode;
     $shareParameter = $isSpecialReferralShare ? 'special_ref' : 'ref';
-    $socialUrl = $isReferralShare ? url('/').'?'.$shareParameter.'='.rawurlencode($shareCode) : url('/login');
+    $socialUrl = $isReferralShare ? url('/').'?'.$shareParameter.'='.rawurlencode($shareCode) : url('/');
     $socialTitle = $isSpecialReferralShare
         ? 'A special Mom’s Touch invitation'
         : ($isReferralShare ? 'You’re invited to join Mom’s Touch' : 'Mom\'s Touch Philippines — Member Portal');

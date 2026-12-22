@@ -84,7 +84,7 @@ class PortalTest extends TestCase
             ->assertSee('property="og:title" content="Mom&#039;s Touch Philippines — Member Portal"', false)
             ->assertSee('property="og:description" content="Access your Mom&#039;s Touch Philippines member account."', false)
             ->assertSee('property="og:image" content="'.url('/og-cover.jpg').'"', false)
-            ->assertSee('property="og:url" content="'.url('/login').'"', false)
+            ->assertSee('property="og:url" content="'.url('/').'"', false)
             ->assertSee('name="twitter:card"', false);
         $this->getJson('/portal/state')->assertOk()->assertJsonPath('user', null)->assertJsonPath('wallet.balance', 0)
             ->assertJsonPath('plan_slots.select', 39)->assertJsonPath('plan_slots.prime', 74)
