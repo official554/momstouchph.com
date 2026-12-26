@@ -675,9 +675,9 @@ const walletNotice = () => {
   return `<div class="demo-notice">${I('shield')} ${(_window$PORTAL_CONFIG3 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG3 !== void 0 && _window$PORTAL_CONFIG3.financial_operations_enabled ? 'Wallet changes are recorded after server approval. Bank and e-wallet transfers are handled separately.' : 'Wallet operations are temporarily paused.'}</div>`;
 };
 function walletCard() {
-  return `<div class="wallet-card"><div class="wallet-top"><span>${I('wallet')}Available balance</span><span class="currency-badge">PHP</span></div><div class="balance"><span class="balance-currency">₱</span>${new Intl.NumberFormat('en-PH', {
+  return `<div class="wallet-card"><div class="wallet-top"><span>${I('wallet')}Available balance</span><span class="currency-badge">PHP</span></div><div class="balance"><span class="balance-currency">₱</span><span class="balance-amount">${new Intl.NumberFormat('en-PH', {
     minimumFractionDigits: 2
-  }).format(state.wallet.balance / 100)}</div><div class="wallet-meta"><span>Mom’s Touch</span><span class="account-id">•••• ${state.user ? String(state.user.id || '2026').slice(-4).padStart(4, '0') : '2026'}</span></div><div class="wallet-bottom"><button class="wallet-add" data-action="deposit">${I('plus')}Add funds</button><button class="wallet-withdraw" data-action="withdraw">${I('store')}Withdraw</button></div></div>`;
+  }).format(state.wallet.balance / 100)}</span></div><div class="wallet-meta"><span>Mom’s Touch</span><span class="account-id">•••• ${state.user ? String(state.user.id || '2026').slice(-4).padStart(4, '0') : '2026'}</span></div><div class="wallet-bottom"><button class="wallet-add" data-action="deposit">${I('plus')}Add funds</button><button class="wallet-withdraw" data-action="withdraw">${I('store')}Withdraw</button></div></div>`;
 }
 function chart() {
   var _state$transactions, _state$transactions$;

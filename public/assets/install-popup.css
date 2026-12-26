@@ -285,9 +285,14 @@
   }
 
   .mt-install-steps li {
-    grid-template-columns: 26px 1fr 52px;
+    grid-template-columns: 26px minmax(0, 1fr) 52px;
     margin-bottom: 10px;
     padding: 4px 0;
+  }
+
+  .mt-install-step-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .mt-install-icon {

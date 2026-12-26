@@ -33,7 +33,7 @@
         ? 'Mom’s Touch Philippine expansion seminar presentation'
         : 'Mom’s Touch member portal with a chicken burger';
 @endphp
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4ad19"><meta name="description" content="{{ $socialDescription }}">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mom’s Touch"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>{{ $socialTitle }}</title>
@@ -50,7 +50,7 @@
 </head>
 <body class="portal-splash-active">
 <x-meta-pixel />
-<div id="portal-loader" class="portal-loader" role="status" aria-label="Loading Mom's Touch"><div class="portal-loader-content"><video class="portal-loader-foreground" autoplay muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source media="(max-width: 800px)" src="{{ asset('momstouchph.mp4') }}" type="video/mp4"><source src="{{ asset('Moms touch.mp4') }}" type="video/mp4"></video><img class="portal-loader-fallback" src="/assets/brand.webp" alt="Mom's Touch"><video class="portal-loader-background" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source media="(max-width: 800px)" src="{{ asset('momstouchph.mp4') }}" type="video/mp4"><source src="{{ asset('Moms touch.mp4') }}" type="video/mp4"></video></div><img class="portal-loader-brand" src="/assets/brand.webp" alt="" aria-hidden="true"></div>
+<div id="portal-loader" class="portal-loader" role="status" aria-label="Loading Mom's Touch"><div class="portal-loader-content"><img class="portal-loader-fallback" src="/assets/brand.webp" alt="Mom's Touch"></div><img class="portal-loader-brand" src="/assets/brand.webp" alt="" aria-hidden="true"></div>
 <div id="app"></div><div id="modal-root"></div><div id="toast" role="status" aria-live="polite"></div>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">window.PORTAL_CONFIG = {laravel: true, financial_operations_enabled: @json((bool) config('portal.financial_operations_enabled')), registration_enabled: @json((bool) config('portal.registration_enabled')), google_login_enabled: @json((bool) config('services.google.client_id') && (bool) config('services.google.client_secret')), demo_deposit_qr: @json((bool) config('portal.deposit_qr_demo_mode')), web_push_public_key: @json(config('webpush.vapid.public_key')), csrf: @json(csrf_token())};</script>
 <script src="{{ $assetManifest['investment-plans.js'] }}" defer></script><script src="{{ $assetManifest['franchising.js'] }}" defer></script><script src="{{ $assetManifest['account-workflows.js'] }}" defer></script><script src="{{ $assetManifest['admin.js'] }}" defer></script><script src="{{ $assetManifest['install-popup.js'] }}" defer></script><script src="{{ $assetManifest['deposit-receipt.js'] }}" defer></script><script src="{{ $assetManifest['app.js'] }}" defer></script><script src="{{ $assetManifest['push-notifications.js'] }}" defer></script>
