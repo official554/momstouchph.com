@@ -111,6 +111,7 @@ class PortalTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
             ->assertSee('<title>Home screen guide', false)
+            ->assertSee('iPhone · Safari', false)
             ->assertSee('nonce="', false)
             ->assertSee('id="play"', false);
 
