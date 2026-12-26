@@ -244,20 +244,12 @@
 .feature-banner.feature-brown .feature-carousel-controls span{color:#fff3d8}
 .banner-art.article-slide:before,.banner-art.article-slide:after,.banner-art.article-slide .round-stamp{display:none}
 .banner-art.article-slide img{height:auto;max-height:88%;width:100%;max-width:100%;left:0;top:50%;bottom:auto;transform:translateY(-50%);filter:none;object-fit:contain}
-.portal-loader{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;overflow:hidden;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;padding:0;transform:none;background:#ece9e3;opacity:1;transition:opacity .5s ease}
+.portal-loader{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;overflow:hidden;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;padding:0;transform:none;background:#fffaf0;opacity:1;transition:opacity .5s ease}
 .portal-loader[hidden]{display:none}
 .portal-loader.is-hiding{opacity:0;pointer-events:none}
-.portal-loader-content{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;max-width:none;max-height:none;padding:0;aspect-ratio:auto;overflow:hidden;background:#ece9e3}
-.portal-loader video,.portal-loader-fallback{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;box-shadow:none}
-.portal-loader-foreground{z-index:1;display:block;object-fit:contain;object-position:center;background:transparent}
-.portal-loader-background{z-index:0;display:block;object-fit:cover;object-position:center;filter:blur(28px) brightness(.94);transform:scale(1.08);background:#ece9e3}
-.portal-loader-fallback{display:none;object-fit:contain;object-position:center}
-.portal-loader.video-fallback video{display:none}
-.portal-loader.video-fallback .portal-loader-fallback{display:block}
+.portal-loader-frame{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;background:#fffaf0}
 html.portal-splash-active,body.portal-splash-active{overflow:hidden;overscroll-behavior:none}
-.portal-loader.video-fallback .portal-loader-background{display:none}
 @media(prefers-reduced-motion:reduce){.portal-loader{transition:none}}
-@media(max-width:800px){.portal-loader-foreground{object-fit:cover}.portal-loader-background{display:none}}
  .notification-list{max-height:420px;overflow-y:auto;margin:4px 0 14px}
 .notification-amount{font-size:11px;font-weight:800;color:#8a6a2d;margin-top:7px}
 .notification-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px;color:#a09685;font-size:10px}
@@ -278,34 +270,8 @@ html.portal-splash-active,body.portal-splash-active{overflow:hidden;overscroll-b
 .notification-detail-list dt{color:#a09685}
 .notification-detail-list dd{margin:0;color:#625c51;text-align:right;overflow-wrap:anywhere}
 .unread-count{position:absolute;top:-7px;right:-9px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:1px solid #fff;border-radius:10px;background:#d84b3e;color:#fff;font-size:9px;font-weight:700;line-height:1}
-.portal-loader-brand{position:fixed;z-index:2001;left:50%;top:50%;width:var(--splash-logo-start-width,min(62vw,360px));height:auto;opacity:0;visibility:hidden;transform:translate(-50%,-50%);pointer-events:none}
-.portal-loader.is-transitioning{overflow:visible;background:transparent;pointer-events:none}
-.portal-loader.is-transitioning .portal-loader-content{animation:splash-video-out 500ms ease-out both}
-.portal-loader.is-transitioning .portal-loader-brand{visibility:visible;animation:splash-logo-to-header 500ms 50ms cubic-bezier(.22,.7,.25,1) both}
-@keyframes splash-video-out{to{opacity:0}}
-@keyframes splash-logo-to-header{
- 0%{left:50%;top:50%;width:var(--splash-logo-start-width);opacity:0;transform:translate(-50%,-50%)}
- 20%{opacity:1}
- 100%{left:var(--header-logo-left);top:var(--header-logo-top);width:var(--header-logo-width);opacity:1;transform:none}
-}
 body.splash-login-preloaded .auth-story,body.splash-login-preloaded .auth-form-wrap{opacity:0}
 body.splash-login-preloaded .auth-story .brand{opacity:0}
-body.splash-login-entering .auth-story{animation:splash-login-banner-in 400ms 150ms ease-out both}
-body.splash-login-entering .auth-story .story-copy{animation:splash-login-content-in 360ms 200ms ease-out both}
-body.splash-login-entering .auth-story .auth-food{animation:splash-login-content-in 380ms 220ms ease-out both}
-body.splash-login-entering .auth-story .story-foot{animation:splash-login-content-in 320ms 280ms ease-out both}
-body.splash-login-entering .auth-story .brand{animation:splash-login-header-logo-in 150ms 500ms ease-out both}
-body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 350ms ease-out both}
-@keyframes splash-login-banner-in{from{opacity:0}to{opacity:1}}
-@keyframes splash-login-content-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes splash-login-header-logo-in{from{opacity:0}to{opacity:1}}
-@keyframes splash-login-form-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){
- .portal-loader.is-transitioning .portal-loader-content,.portal-loader.is-transitioning .portal-loader-brand,
- body.splash-login-entering .auth-story,body.splash-login-entering .auth-story .story-copy,
- body.splash-login-entering .auth-story .auth-food,body.splash-login-entering .auth-story .story-foot,
- body.splash-login-entering .auth-story .brand,body.splash-login-entering .auth-form-wrap{animation-duration:.01ms!important;animation-delay:0ms!important}
-}
 .modal.investment-modal-dialog{width:min(760px,100%);max-width:760px;max-height:94dvh;padding:0;overflow-y:auto;border-radius:22px;background:#fffefa}
 .investment-modal-dialog .modal-close{top:23px;right:24px;width:42px;height:42px;background:#fff9ed;color:#392a17}
 .investment-modal-dialog .modal-close svg{width:24px;height:24px}

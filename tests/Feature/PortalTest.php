@@ -72,7 +72,7 @@ class PortalTest extends TestCase
             ->assertOk()
             ->assertSee('lang="en"', false)
             ->assertSee('width=device-width,initial-scale=1,viewport-fit=cover', false)
-            ->assertDontSee('portal-loader-foreground', false)
+            ->assertSee('src="/MomsTouch-Splash-Screen.html?mode=app"', false)
             ->assertSee('rel="icon" type="image/png" sizes="512x512" href="/assets/home-screen-icon-512.png"', false)
             ->assertSee('rel="apple-touch-icon" sizes="512x512" href="/assets/home-screen-icon-512.png"', false)
             ->assertSee('rel="manifest" href="/site.webmanifest"', false)
@@ -87,6 +87,10 @@ class PortalTest extends TestCase
             ->assertSee('property="og:image" content="'.url('/og-cover.jpg').'"', false)
             ->assertSee('property="og:url" content="'.url('/').'"', false)
             ->assertSee('name="twitter:card"', false);
+        self::assertStringNotContainsString(
+            'Replay animation',
+            file_get_contents(public_path('MomsTouch-Splash-Screen.html'))
+        );
         $this->getJson('/portal/state')->assertOk()->assertJsonPath('user', null)->assertJsonPath('wallet.balance', 0)
             ->assertJsonPath('plan_slots.select', 39)->assertJsonPath('plan_slots.prime', 74)
             ->assertJsonPath('plan_slots.signature', 252)->assertJsonCount(0, 'certificates');

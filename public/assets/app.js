@@ -23,9 +23,9 @@ function seed(){return emptyPortalState();}
 for(const key of ['mt-preview','mt-admin-preview']){try{sessionStorage.removeItem(key);}catch{}}
 let state=seed();
 state.franchise_applications??=[];
-let splashLoginPending=false,splashPortalReady=false,splashVideoEnded=false,splashTransitionStarted=false;
+let splashLoginPending=false,splashPortalReady=false;
 let otpChallengeId='';
-let eventTab='ongoing',menuFilter='All',activityFilter='all';let featuredEventIndex=events.findIndex(event=>event.id===1),featuredEventPaused=false,featuredEventTimer=null;let portalLoaderHideTimer=null,portalLoaderVideoWatchdog=null,portalLoaderStartedAt=null,portalLoaderMinimumMs=0,googleLoginPromptTimer=null;let isLoading=false;let modalReturnFocus=null;let modalAnimationSeq=0;let currentModal='';let toastTimer;let pendingDeposit=null;let googleOnboardingProfile=null,googleOnboardingError=null,notificationPromptedUser=null;
+let eventTab='ongoing',menuFilter='All',activityFilter='all';let featuredEventIndex=events.findIndex(event=>event.id===1),featuredEventPaused=false,featuredEventTimer=null;let portalLoaderHideTimer=null,portalLoaderStartedAt=null,portalLoaderMinimumMs=0,googleLoginPromptTimer=null;let isLoading=false;let modalReturnFocus=null;let modalAnimationSeq=0;let currentModal='';let toastTimer;let pendingDeposit=null;let googleOnboardingProfile=null,googleOnboardingError=null,notificationPromptedUser=null;
 window.PORTAL_BANK_LABELS={landbank:'Landbank',bpi:'BPI',security_bank:'Security Bank',palawan_pay:'Palawan Pay'};
 const depositBankLabels=window.PORTAL_BANK_LABELS;
 const depositQrImages={landbank:'/LANDBANK.png',bpi:'/bpi.png',security_bank:'/Security%20Bank.png',palawan_pay:'/assets/Palawan-Pay-Qr.svg?v=20261127-palawan-pay'};
@@ -102,79 +102,35 @@ function showPortalLoader(minimumMs=0){
  const loader=$('#portal-loader');if(!loader)return;
  if(loader.hidden||loader.classList.contains('is-hiding')||portalLoaderStartedAt===null)portalLoaderStartedAt=performance.now();
  portalLoaderMinimumMs=Math.max(portalLoaderMinimumMs,minimumMs);clearTimeout(portalLoaderHideTimer);loader.hidden=false;loader.setAttribute('aria-hidden','false');loader.classList.remove('is-hiding');document.documentElement.classList.add('portal-splash-active');document.body.classList.add('portal-splash-active');
- const video=loader.querySelector('.portal-loader-foreground');
- const background=loader.querySelector('.portal-loader-background');
- if(background&&video&&!background.dataset.syncBound){
-  const alignBackground=()=>{if(background.readyState>=1&&Math.abs(background.currentTime-video.currentTime)>.12)background.currentTime=video.currentTime;};
-  const playBackground=()=>{alignBackground();const playback=background.play();if(playback&&typeof playback.catch==='function')playback.catch(error=>{background.hidden=true;console.warn('Splash background video could not play.',error);});};
-  video.addEventListener('playing',playBackground);
-  video.addEventListener('timeupdate',alignBackground);
-  video.addEventListener('pause',()=>background.pause());
-  video.addEventListener('ended',()=>background.pause());
-  background.addEventListener('loadedmetadata',alignBackground);
-  background.addEventListener('error',()=>{background.hidden=true;console.warn('Splash background video could not load.',background.error);});
-  background.dataset.syncBound='true';
-  if(!video.paused)playBackground();
+ const frame=loader.querySelector('.portal-loader-frame');
+ if(frame){
+  const startSplash=()=>{
+   if(loader.hidden||loader.classList.contains('is-hiding'))return;
+   const splash=frame.contentWindow?.MomsTouchSplash;
+   if(typeof splash?.start!=='function'){console.error('The Mom’s Touch splash screen could not start.');return;}
+   splash.start();
+  };
+  if(frame.contentWindow?.MomsTouchSplash)startSplash();
+  else if(!frame.dataset.startBound){frame.addEventListener('load',startSplash);frame.dataset.startBound='true';}
+  if(!frame.dataset.errorBound){frame.addEventListener('error',()=>console.error('The Mom’s Touch splash screen could not load.'));frame.dataset.errorBound='true';}
  }
- const fallback=error=>{
-  if(loader.hidden||loader.classList.contains('video-fallback'))return;
-  loader.classList.add('video-fallback');background?.pause();console.warn('Splash video could not play; showing fallback.',error);
-  clearTimeout(portalLoaderVideoWatchdog);portalLoaderVideoWatchdog=null;hidePortalLoader();
- };
- if(!video||typeof video.play!=='function'){fallback(new Error('Video playback is unavailable.'));return;}
- video.loop=false;
- if(!video.dataset.fallbackBound){video.addEventListener('error',()=>fallback(video.error));video.dataset.fallbackBound='true';}
- if(!video.dataset.endedBound){video.addEventListener('ended',()=>{clearTimeout(portalLoaderVideoWatchdog);portalLoaderVideoWatchdog=null;splashVideoEnded=true;hidePortalLoader();});video.dataset.endedBound='true';}
- if(video.ended){video.currentTime=0;splashVideoEnded=false;}
- if(video.paused){try{const playback=video.play();if(playback&&typeof playback.then==='function')playback.then(()=>{if(!loader.classList.contains('is-transitioning'))loader.classList.remove('video-fallback');}).catch(fallback);}catch(error){fallback(error);}}
- clearTimeout(portalLoaderVideoWatchdog);
- const initialTime=video.currentTime;
- portalLoaderVideoWatchdog=window.setTimeout(()=>{
-  if(loader.hidden||video.ended||loader.classList.contains('video-fallback'))return;
-  if(video.currentTime<=initialTime+.1){fallback(new Error('Splash video did not start.'));return;}
-  portalLoaderVideoWatchdog=window.setTimeout(()=>{if(!loader.hidden&&!video.ended)fallback(new Error('Splash video timed out.'));},8000);
- },4000);
-}
-function startSplashLoginTransition(loader){
- if(splashTransitionStarted)return;
- clearTimeout(portalLoaderVideoWatchdog);portalLoaderVideoWatchdog=null;
- const headerLogo=$('#app .auth-story .brand');
- if(!headerLogo)return;
- const logoRect=headerLogo.getBoundingClientRect();
- const horizontalLogo=loader.querySelector('.portal-loader-brand');
- horizontalLogo.style.setProperty('--header-logo-left',`${logoRect.left}px`);
- horizontalLogo.style.setProperty('--header-logo-top',`${logoRect.top}px`);
- horizontalLogo.style.setProperty('--header-logo-width',`${logoRect.width}px`);
- horizontalLogo.style.setProperty('--splash-logo-start-width',`${Math.min(window.innerWidth*.62,360)}px`);
- splashTransitionStarted=true;
- loader.classList.add('is-transitioning');
- document.body.classList.add('splash-login-entering');
- const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- window.setTimeout(()=>{
-  loader.hidden=true;
-  loader.setAttribute('aria-hidden','true');
-  loader.querySelector('video')?.pause();
-  loader.classList.remove('is-transitioning','video-fallback');
-  document.body.classList.remove('splash-login-preloaded','splash-login-entering');
-  document.documentElement.classList.remove('portal-splash-active');document.body.classList.remove('portal-splash-active');
-  portalLoaderMinimumMs=0;portalLoaderStartedAt=null;splashTransitionStarted=false;
- },reducedMotion?0:650);
 }
 function hidePortalLoader(page=route()){
- const loader=$('#portal-loader');if(!loader||loader.hidden||splashTransitionStarted)return;
+ const loader=$('#portal-loader');if(!loader||loader.hidden)return;
  if(splashLoginPending){
   if(!splashPortalReady)return;
   if(page==='login'&&document.querySelector('#app .auth-page')){
-   if(!splashVideoEnded&&!loader.classList.contains('video-fallback'))return;
    const remaining=portalLoaderMinimumMs-(performance.now()-(portalLoaderStartedAt??performance.now()));
    if(remaining>0){clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>hidePortalLoader(page),remaining);return;}
-   splashLoginPending=false;startSplashLoginTransition(loader);return;
   }
   splashLoginPending=false;document.body.classList.remove('splash-login-preloaded');
  }
  const remaining=portalLoaderMinimumMs-(performance.now()-(portalLoaderStartedAt??performance.now()));
  if(remaining>0){clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>hidePortalLoader(page),remaining);return;}
- portalLoaderMinimumMs=0;clearTimeout(portalLoaderVideoWatchdog);portalLoaderVideoWatchdog=null;loader.classList.add('is-hiding');loader.setAttribute('aria-hidden','true');clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>{loader.hidden=true;loader.querySelectorAll('video').forEach(video=>video.pause());document.documentElement.classList.remove('portal-splash-active');document.body.classList.remove('portal-splash-active');portalLoaderStartedAt=null;},500);
+ portalLoaderMinimumMs=0;
+ const splash=loader.querySelector('.portal-loader-frame')?.contentWindow?.MomsTouchSplash;
+ if(typeof splash?.done==='function')splash.done();
+ loader.classList.add('is-hiding');loader.setAttribute('aria-hidden','true');clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>{loader.hidden=true;document.documentElement.classList.remove('portal-splash-active');document.body.classList.remove('portal-splash-active');portalLoaderStartedAt=null;},500);
 }
 function go(p){if(p==='korea-raffle'){location.assign('/moms-touch-korea-raffle');return;}if(route()===p){render();}else navigateTo('/'+p);}
 function signed(){if(state.user)return true;go('login');toast('Sign in to manage your account.');return false;}
