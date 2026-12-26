@@ -280,6 +280,7 @@ let featuredEventIndex = events.findIndex(event => event.id === 1),
   featuredEventPaused = false,
   featuredEventTimer = null;
 let portalLoaderHideTimer = null,
+  portalSplashHideTimer = null,
   portalLoaderStartedAt = null,
   portalLoaderMinimumMs = 0,
   googleLoginPromptTimer = null;
@@ -413,6 +414,34 @@ async function handleRouteChange() {
   if (token !== navSeq) return;
   transitionView($('#app'), render);
 }
+function startPortalSplash(loader) {
+  clearTimeout(portalSplashHideTimer);
+  portalSplashHideTimer = null;
+  const status = loader.querySelector('#mt-status');
+  loader.classList.remove('is-hidden', 'is-ready', 'is-playing');
+  loader.removeAttribute('aria-hidden');
+  loader.inert = false;
+  if (status) status.textContent = 'Loading…';
+  void loader.offsetWidth;
+  loader.classList.add('is-playing');
+}
+function completePortalSplash(loader) {
+  var _window$matchMedia, _window;
+  clearTimeout(portalSplashHideTimer);
+  if (loader.classList.contains('is-ready')) return;
+  loader.classList.remove('is-playing');
+  loader.classList.add('is-ready');
+  const status = loader.querySelector('#mt-status');
+  if (status) status.textContent = 'Ready';
+  const reducedMotion = (_window$matchMedia = (_window = window).matchMedia) === null || _window$matchMedia === void 0 ? void 0 : _window$matchMedia.call(_window, '(prefers-reduced-motion: reduce)').matches;
+  portalSplashHideTimer = window.setTimeout(() => {
+    loader.classList.add('is-hidden');
+    loader.setAttribute('aria-hidden', 'true');
+    loader.inert = true;
+    document.dispatchEvent(new CustomEvent('momstouch:splash-dismissed'));
+    portalSplashHideTimer = null;
+  }, reducedMotion ? 0 : 240);
+}
 function showPortalLoader(minimumMs = 0) {
   const loader = $('#portal-loader');
   if (!loader) return;
@@ -424,31 +453,9 @@ function showPortalLoader(minimumMs = 0) {
   loader.classList.remove('is-hiding');
   document.documentElement.classList.add('portal-splash-active');
   document.body.classList.add('portal-splash-active');
-  const frame = loader.querySelector('.portal-loader-frame');
-  if (frame) {
-    var _frame$contentWindow2;
-    const startSplash = () => {
-      var _frame$contentWindow;
-      if (loader.hidden || loader.classList.contains('is-hiding')) return;
-      const splash = (_frame$contentWindow = frame.contentWindow) === null || _frame$contentWindow === void 0 ? void 0 : _frame$contentWindow.MomsTouchSplash;
-      if (typeof (splash === null || splash === void 0 ? void 0 : splash.start) !== 'function') {
-        console.error('The Mom’s Touch splash screen could not start.');
-        return;
-      }
-      splash.start();
-    };
-    if ((_frame$contentWindow2 = frame.contentWindow) !== null && _frame$contentWindow2 !== void 0 && _frame$contentWindow2.MomsTouchSplash) startSplash();else if (!frame.dataset.startBound) {
-      frame.addEventListener('load', startSplash);
-      frame.dataset.startBound = 'true';
-    }
-    if (!frame.dataset.errorBound) {
-      frame.addEventListener('error', () => console.error('The Mom’s Touch splash screen could not load.'));
-      frame.dataset.errorBound = 'true';
-    }
-  }
+  startPortalSplash(loader);
 }
 function hidePortalLoader(page = route()) {
-  var _loader$querySelector;
   const loader = $('#portal-loader');
   if (!loader || loader.hidden) return;
   if (splashLoginPending) {
@@ -471,8 +478,7 @@ function hidePortalLoader(page = route()) {
     return;
   }
   portalLoaderMinimumMs = 0;
-  const splash = (_loader$querySelector = loader.querySelector('.portal-loader-frame')) === null || _loader$querySelector === void 0 || (_loader$querySelector = _loader$querySelector.contentWindow) === null || _loader$querySelector === void 0 ? void 0 : _loader$querySelector.MomsTouchSplash;
-  if (typeof (splash === null || splash === void 0 ? void 0 : splash.done) === 'function') splash.done();
+  completePortalSplash(loader);
   loader.classList.add('is-hiding');
   loader.setAttribute('aria-hidden', 'true');
   clearTimeout(portalLoaderHideTimer);
@@ -618,8 +624,8 @@ function prefersReducedMotion() {
   return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 function isStandaloneMode() {
-  var _window$matchMedia, _window;
-  return Boolean(((_window$matchMedia = (_window = window).matchMedia) === null || _window$matchMedia === void 0 ? void 0 : _window$matchMedia.call(_window, '(display-mode: standalone)').matches) || window.navigator.standalone === true);
+  var _window$matchMedia2, _window2;
+  return Boolean(((_window$matchMedia2 = (_window2 = window).matchMedia) === null || _window$matchMedia2 === void 0 ? void 0 : _window$matchMedia2.call(_window2, '(display-mode: standalone)').matches) || window.navigator.standalone === true);
 }
 function featuredEventCopy(event) {
   const label = event.url ? 'Read article' : event.status === 'ended' ? 'See past event' : 'Explore event';

@@ -25,7 +25,7 @@ let state=seed();
 state.franchise_applications??=[];
 let splashLoginPending=false,splashPortalReady=false;
 let otpChallengeId='';
-let eventTab='ongoing',menuFilter='All',activityFilter='all';let featuredEventIndex=events.findIndex(event=>event.id===1),featuredEventPaused=false,featuredEventTimer=null;let portalLoaderHideTimer=null,portalLoaderStartedAt=null,portalLoaderMinimumMs=0,googleLoginPromptTimer=null;let isLoading=false;let modalReturnFocus=null;let modalAnimationSeq=0;let currentModal='';let toastTimer;let pendingDeposit=null;let googleOnboardingProfile=null,googleOnboardingError=null,notificationPromptedUser=null;
+let eventTab='ongoing',menuFilter='All',activityFilter='all';let featuredEventIndex=events.findIndex(event=>event.id===1),featuredEventPaused=false,featuredEventTimer=null;let portalLoaderHideTimer=null,portalSplashHideTimer=null,portalLoaderStartedAt=null,portalLoaderMinimumMs=0,googleLoginPromptTimer=null;let isLoading=false;let modalReturnFocus=null;let modalAnimationSeq=0;let currentModal='';let toastTimer;let pendingDeposit=null;let googleOnboardingProfile=null,googleOnboardingError=null,notificationPromptedUser=null;
 window.PORTAL_BANK_LABELS={landbank:'Landbank',bpi:'BPI',security_bank:'Security Bank',palawan_pay:'Palawan Pay'};
 const depositBankLabels=window.PORTAL_BANK_LABELS;
 const depositQrImages={landbank:'/LANDBANK.png',bpi:'/bpi.png',security_bank:'/Security%20Bank.png',palawan_pay:'/assets/Palawan-Pay-Qr.svg?v=20261127-palawan-pay'};
@@ -98,22 +98,37 @@ async function handleRouteChange(){
  if(token!==navSeq)return;
  transitionView($('#app'),render);
 }
+function startPortalSplash(loader){
+ clearTimeout(portalSplashHideTimer);portalSplashHideTimer=null;
+ const status=loader.querySelector('#mt-status');
+ loader.classList.remove('is-hidden','is-ready','is-playing');
+ loader.removeAttribute('aria-hidden');
+ loader.inert=false;
+ if(status)status.textContent='Loading…';
+ void loader.offsetWidth;
+ loader.classList.add('is-playing');
+}
+function completePortalSplash(loader){
+ clearTimeout(portalSplashHideTimer);
+ if(loader.classList.contains('is-ready'))return;
+ loader.classList.remove('is-playing');
+ loader.classList.add('is-ready');
+ const status=loader.querySelector('#mt-status');
+ if(status)status.textContent='Ready';
+ const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ portalSplashHideTimer=window.setTimeout(()=>{
+  loader.classList.add('is-hidden');
+  loader.setAttribute('aria-hidden','true');
+  loader.inert=true;
+  document.dispatchEvent(new CustomEvent('momstouch:splash-dismissed'));
+  portalSplashHideTimer=null;
+ },reducedMotion?0:240);
+}
 function showPortalLoader(minimumMs=0){
  const loader=$('#portal-loader');if(!loader)return;
  if(loader.hidden||loader.classList.contains('is-hiding')||portalLoaderStartedAt===null)portalLoaderStartedAt=performance.now();
  portalLoaderMinimumMs=Math.max(portalLoaderMinimumMs,minimumMs);clearTimeout(portalLoaderHideTimer);loader.hidden=false;loader.setAttribute('aria-hidden','false');loader.classList.remove('is-hiding');document.documentElement.classList.add('portal-splash-active');document.body.classList.add('portal-splash-active');
- const frame=loader.querySelector('.portal-loader-frame');
- if(frame){
-  const startSplash=()=>{
-   if(loader.hidden||loader.classList.contains('is-hiding'))return;
-   const splash=frame.contentWindow?.MomsTouchSplash;
-   if(typeof splash?.start!=='function'){console.error('The Mom’s Touch splash screen could not start.');return;}
-   splash.start();
-  };
-  if(frame.contentWindow?.MomsTouchSplash)startSplash();
-  else if(!frame.dataset.startBound){frame.addEventListener('load',startSplash);frame.dataset.startBound='true';}
-  if(!frame.dataset.errorBound){frame.addEventListener('error',()=>console.error('The Mom’s Touch splash screen could not load.'));frame.dataset.errorBound='true';}
- }
+ startPortalSplash(loader);
 }
 function hidePortalLoader(page=route()){
  const loader=$('#portal-loader');if(!loader||loader.hidden)return;
@@ -128,8 +143,7 @@ function hidePortalLoader(page=route()){
  const remaining=portalLoaderMinimumMs-(performance.now()-(portalLoaderStartedAt??performance.now()));
  if(remaining>0){clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>hidePortalLoader(page),remaining);return;}
  portalLoaderMinimumMs=0;
- const splash=loader.querySelector('.portal-loader-frame')?.contentWindow?.MomsTouchSplash;
- if(typeof splash?.done==='function')splash.done();
+ completePortalSplash(loader);
  loader.classList.add('is-hiding');loader.setAttribute('aria-hidden','true');clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>{loader.hidden=true;document.documentElement.classList.remove('portal-splash-active');document.body.classList.remove('portal-splash-active');portalLoaderStartedAt=null;},500);
 }
 function go(p){if(p==='korea-raffle'){location.assign('/moms-touch-korea-raffle');return;}if(route()===p){render();}else navigateTo('/'+p);}

@@ -1,7 +1,7 @@
 {
   "account-workflows.js": "/assets/legacy/account-workflows.js?v=cf070fa1c2eaa8d6",
   "admin.js": "/assets/legacy/admin.js?v=cc538930636d8090",
-  "app.js": "/assets/legacy/app.js?v=8eb2eafb7966730f",
+  "app.js": "/assets/legacy/app.js?v=d6d2aab360b0fc6e",
   "deposit-receipt.js": "/assets/legacy/deposit-receipt.js?v=a310387fc5c01ac3",
   "franchising.js": "/assets/legacy/franchising.js?v=6329fc763bee834c",
   "install-popup.js": "/assets/legacy/install-popup.js?v=dc82ff97169a1a17",
@@ -13,5 +13,5 @@
   "deposit-receipt.css": "/assets/deposit-receipt.css?v=480f87b1ccf8f5aa",
   "fonts.css": "/assets/fonts.css?v=bf4935c4763ab912",
   "install-popup.css": "/assets/install-popup.css?v=4d5eb33d0fbf0dbc",
-  "style.css": "/assets/style.css?v=aa0bd04b82dcc34c"
+  "style.css": "/assets/style.css?v=3ccab862ef936ae8"
 }
