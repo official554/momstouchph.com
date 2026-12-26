@@ -48,6 +48,21 @@ Route::get('/certificates/{certificate}/view', [AdminController::class, 'viewCer
     ->middleware('signed')
     ->name('certificates.view');
 Route::view('/forgot-password', 'portal')->name('password.request');
+Route::redirect('/MomsTouch-Virtual-Guide.html', '/virtual-guide', 301);
+Route::get('/virtual-guide', function (\Illuminate\Http\Request $request) {
+    $html = file_get_contents(public_path('MomsTouch-Virtual-Guide.html'));
+    if ($html === false) {
+        throw new \RuntimeException('The virtual guide page could not be read.');
+    }
+
+    $nonce = htmlspecialchars((string) $request->attributes->get('csp_nonce', ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $html = str_replace('<script>', '<script nonce="'.$nonce.'">', $html, $inlineScriptCount);
+    if ($inlineScriptCount !== 1) {
+        throw new \RuntimeException('The virtual guide page must contain exactly one inline script.');
+    }
+
+    return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+})->name('virtual-guide');
 Route::get('/moms-touch-korea-raffle.html', fn () => redirect('/moms-touch-korea-raffle', 301));
 Route::get('/moms-touch-korea-raffle', fn () => response()->file(public_path('moms-touch-korea-raffle.html')));
 Route::get('/moms-touch-philippines-menu-preview.html', fn () => redirect('/moms-touch-philippines-menu-preview', 301));

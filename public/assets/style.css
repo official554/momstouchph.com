@@ -535,6 +535,9 @@ body.splash-login-preloaded .auth-story .brand{opacity:0}
 .auth-content .btn:disabled{box-shadow:none;cursor:not-allowed}
 .auth-content .btn:focus-visible,.auth-back:focus-visible,.auth-alternate a:focus-visible{outline:3px solid rgba(224,150,35,.4);outline-offset:3px}
 .auth-alternate{margin-top:24px;line-height:1.6}
+.auth-guide-link{margin:18px 0 0;text-align:center;font-size:13px;line-height:1.5}
+.auth-guide-link a{color:#8a5b15;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.auth-guide-link a:focus-visible{outline:3px solid rgba(224,150,35,.4);outline-offset:3px}
 .auth-foot{margin:24px auto 0;line-height:1.8}
 .auth-login .auth-content .field input{font-size:16px}
 .auth-trust{margin-top:18px;padding-top:13px;border-top:1px solid #eee6d8;color:#726c78;font-size:12px;line-height:1.6;text-align:center}

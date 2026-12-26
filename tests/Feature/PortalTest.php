@@ -105,6 +105,22 @@ class PortalTest extends TestCase
                 ->assertSee('<div id="app"></div>', false);
         }
     }
+    public function test_virtual_guide_is_available_without_authentication(): void
+    {
+        $response = $this->get('/virtual-guide')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
+            ->assertSee('<title>Home screen guide', false)
+            ->assertSee('nonce="', false)
+            ->assertSee('id="play"', false);
+
+        self::assertStringContainsString(
+            "font-src 'self' data:",
+            (string) $response->headers->get('Content-Security-Policy')
+        );
+        $this->assertGuest();
+        $this->get('/MomsTouch-Virtual-Guide.html')->assertRedirect('/virtual-guide');
+    }
     public function test_member_state_lists_only_their_certificates_with_view_and_download_links(): void
     {
         $member = $this->member();
